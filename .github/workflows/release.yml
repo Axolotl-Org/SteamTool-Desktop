@@ -42,11 +42,12 @@ jobs:
         run: |
           Compress-Archive -Path ./publish/* -DestinationPath ./OpenSteamTool-plus-Release.zip -Force
 
-      - name: Generate release tag
-        id: tag
+      - name: Generate release metadata
+        id: meta
         run: |
           $commitHash = git rev-parse --short HEAD
           $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+          $buildTimeUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
           $tag = "v$timestamp-$commitHash"
           $name = "Release $tag"
 
@@ -58,20 +59,22 @@ jobs:
 
           Write-Host "tag=$tag"
           Write-Host "name=$name"
+          Write-Host "build_time_utc=$buildTimeUtc"
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "name=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "build_time_utc=$buildTimeUtc" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          name: ${{ steps.tag.outputs.name }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.name }}
           body: |
             ## OpenSteamTool-Desktop++ Release
 
             - **触发方式**: ${{ github.event_name }}
             - **Commit**: ${{ github.sha }}
-            - **构建时间**: UTC $(date -u '+%Y-%m-%d %H:%M:%S')
+            - **构建时间 (UTC)**: ${{ steps.meta.outputs.build_time_utc }}
           files: |
             ./OpenSteamTool-plus-Release.zip
           draft: false
