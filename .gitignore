@@ -1,25 +1,38 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
+*.swp
+*.*~
+project.lock.json
+.DS_Store
+*.pyc
+nupkg/
 
-# Test binary, built with `go test -c`
-*.test
+# Visual Studio Code
+.vscode
 
-# Output of the go coverage tool, specifically when used with LiteIDE
-*.out
+# Rider
+.idea
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
 
-# Go workspace file
-go.work
-go.work.sum
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+[Pp]ublish/
+x64/
+x86/
+build/
+bld/
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+msbuild.log
+msbuild.err
+msbuild.wrn
 
-# env file
-.env
+# Visual Studio 2015
+.vs/

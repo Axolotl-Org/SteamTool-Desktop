@@ -1,0 +1,954 @@
+using System.Diagnostics;
+using System.IO;
+using OpenSteamTool.Injector.Services;
+
+namespace OpenSteamTool.Injector;
+
+public partial class MainForm : Form
+{
+    /// <summary>
+    /// 当前 Steam 路径（用户确认后）
+    /// </summary>
+    private string? _steamPath;
+
+    /// <summary>
+    /// 打开的 Lua 脚本文件路径（用于保存编辑）
+    /// </summary>
+    private string? _currentEditingLuaPath;
+
+    public MainForm()
+    {
+        InitializeComponent();
+    }
+
+    private void MainForm_Load(object sender, EventArgs e)
+    {
+        // 自动检测 Steam
+        DetectAndSetSteamPath();
+
+        // 初始化 ZIP 路径为项目内默认的包（如果存在）
+        TrySetDefaultZipPath();
+
+        // 刷新所有状态
+        RefreshAllStatus();
+    }
+
+    #region 工具方法
+
+    private void SetStatus(string message)
+    {
+        statusLabel.Text = message;
+    }
+
+    private void Log(string message)
+    {
+        txtDeployLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+    }
+
+    private void ClearLog()
+    {
+        txtDeployLog.Clear();
+    }
+
+    private bool EnsureSteamPath()
+    {
+        if (!string.IsNullOrEmpty(_steamPath) && Directory.Exists(_steamPath))
+            return true;
+
+        MessageBox.Show(this, "请先在「概览」页设置有效的 Steam 安装路径。", "未配置 Steam 路径",
+            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        tabControl.SelectedIndex = 0;
+        return false;
+    }
+
+    private void RefreshAllStatus()
+    {
+        RefreshSteamStatusDisplay();
+        RefreshDllStatusDisplay();
+        RefreshLuaDisplay();
+        RefreshSteamRunningStatus();
+    }
+
+    #endregion
+
+    #region Steam 检测与路径
+
+    private void DetectAndSetSteamPath()
+    {
+        SetStatus("正在检测 Steam 安装...");
+
+        if (SteamDetector.IsSteamInstalled(out var detectedPath))
+        {
+            _steamPath = detectedPath;
+            txtSteamPath.Text = detectedPath;
+            SetStatus($"检测到 Steam: {detectedPath}");
+        }
+        else
+        {
+            SetStatus("未检测到 Steam 安装，请手动指定路径或下载安装");
+            // 显示欢迎/引导对话框
+            ShowSteamSetupDialog();
+        }
+    }
+
+    private void ShowSteamSetupDialog()
+    {
+        using var form = new Form
+        {
+            Text = "未检测到 Steam",
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            ClientSize = new Size(420, 180),
+            BackColor = Color.White
+        };
+
+        var lblInfo = new Label
+        {
+            AutoSize = false,
+            Location = new Point(20, 20),
+            Size = new Size(380, 60),
+            Text = "未检测到 Steam 安装。您可以：",
+            Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold)
+        };
+
+        var btnManual = new Button
+        {
+            Text = "📂 手动指定安装路径",
+            Location = new Point(20, 95),
+            Size = new Size(180, 35),
+            DialogResult = DialogResult.Yes
+        };
+
+        var btnDownload = new Button
+        {
+            Text = "🌐 前往 Steam 官网下载",
+            Location = new Point(220, 95),
+            Size = new Size(180, 35),
+            DialogResult = DialogResult.No
+        };
+
+        var btnClose = new Button
+        {
+            Text = "暂时跳过",
+            Location = new Point(140, 140),
+            Size = new Size(140, 28),
+            DialogResult = DialogResult.Cancel
+        };
+
+        form.Controls.AddRange([lblInfo, btnManual, btnDownload, btnClose]);
+        form.AcceptButton = btnManual;
+        form.CancelButton = btnClose;
+
+        var result = form.ShowDialog(this);
+
+        if (result == DialogResult.Yes)
+        {
+            // 手动指定
+            using var fbd = new FolderBrowserDialog
+            {
+                Description = "选择 Steam 安装目录（应包含 steam.exe）"
+            };
+
+            if (fbd.ShowDialog(this) == DialogResult.OK)
+            {
+                if (SteamDetector.ValidateSteamPath(fbd.SelectedPath))
+                {
+                    _steamPath = fbd.SelectedPath;
+                    txtSteamPath.Text = fbd.SelectedPath;
+                    SetStatus($"已设置 Steam 路径: {fbd.SelectedPath}");
+                }
+                else
+                {
+                    MessageBox.Show(this,
+                        "该目录不是有效的 Steam 安装路径（需要包含 steam.exe、bin/ 和 config/）。",
+                        "路径无效", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+        else if (result == DialogResult.No)
+        {
+            // 下载
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "https://store.steampowered.com/about/",
+                    UseShellExecute = true
+                });
+            }
+            catch { }
+        }
+    }
+
+    private void RefreshSteamStatusDisplay()
+    {
+        if (string.IsNullOrEmpty(_steamPath))
+        {
+            lblSteamStatusValue.Text = "未检测";
+            lblSteamStatusValue.ForeColor = Color.Orange;
+            return;
+        }
+
+        if (SteamDetector.ValidateSteamPath(_steamPath))
+        {
+            lblSteamStatusValue.Text = "✓ 已安装";
+            lblSteamStatusValue.ForeColor = Color.Green;
+        }
+        else
+        {
+            lblSteamStatusValue.Text = "✗ 路径无效";
+            lblSteamStatusValue.ForeColor = Color.Red;
+        }
+    }
+
+    private void TrySetDefaultZipPath()
+    {
+        // 尝试找默认的 ZIP
+        string[] candidates =
+        [
+            Path.Combine(AppContext.BaseDirectory, "OpenSteamTool-plus.zip"),
+            Path.Combine(AppContext.BaseDirectory, "OpenSteamTool-plus-Release.zip"),
+            Path.Combine(Environment.CurrentDirectory, "OpenSteamTool-plus.zip"),
+            Path.Combine(Environment.CurrentDirectory, "OpenSteamTool-plus-Release.zip"),
+        ];
+
+        foreach (var c in candidates)
+        {
+            if (File.Exists(c))
+            {
+                txtZipPath.Text = c;
+                return;
+            }
+        }
+
+        // 也尝试父目录中的 ZIP
+        try
+        {
+            var parentDir = Directory.GetParent(AppContext.BaseDirectory);
+            if (parentDir != null)
+            {
+                var zipInParent = Directory.GetFiles(parentDir.FullName, "*.zip")
+                    .FirstOrDefault(f => f.Contains("OpenSteamTool", StringComparison.OrdinalIgnoreCase));
+                if (zipInParent != null)
+                    txtZipPath.Text = zipInParent;
+            }
+        }
+        catch { }
+    }
+
+    #endregion
+
+    #region 概览页事件
+
+    private void BtnBrowseSteam_Click(object sender, EventArgs e)
+    {
+        using var fbd = new FolderBrowserDialog
+        {
+            Description = "选择 Steam 安装目录",
+            ShowNewFolderButton = false
+        };
+
+        if (!string.IsNullOrEmpty(_steamPath) && Directory.Exists(_steamPath))
+            fbd.InitialDirectory = _steamPath;
+
+        if (fbd.ShowDialog(this) == DialogResult.OK)
+        {
+            txtSteamPath.Text = fbd.SelectedPath;
+        }
+    }
+
+    private void BtnApplySteamPath_Click(object sender, EventArgs e)
+    {
+        var path = txtSteamPath.Text.Trim();
+        if (string.IsNullOrEmpty(path))
+        {
+            MessageBox.Show(this, "请输入 Steam 安装路径。", "提示",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        if (!SteamDetector.ValidateSteamPath(path))
+        {
+            MessageBox.Show(this,
+                "该路径不是有效的 Steam 安装目录。请确保 steam.exe、bin/ 和 config/ 都存在。",
+                "路径无效", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        _steamPath = path;
+        SetStatus($"Steam 路径已设置: {path}");
+        RefreshAllStatus();
+    }
+
+    private void BtnRefreshStatus_Click(object sender, EventArgs e)
+    {
+        RefreshAllStatus();
+        SetStatus("状态已刷新");
+    }
+
+    private void RefreshDllStatusDisplay()
+    {
+        if (string.IsNullOrEmpty(_steamPath))
+        {
+            lblOpenSteamToolStatus.Text = "OpenSteamTool.dll → 根目录 / bin/: 未知";
+            lblDwmapiStatus.Text = "dwmapi.dll → 根目录 / bin/: 未知";
+            lblWinmmStatus.Text = "winmm.dll → 根目录 / bin/: 未知";
+            return;
+        }
+
+        var status = DllInjector.CheckDeploymentStatus(_steamPath);
+
+        lblOpenSteamToolStatus.Text = FormatStatus("OpenSteamTool.dll", status.GetValueOrDefault("OpenSteamTool.dll"));
+        lblOpenSteamToolStatus.ForeColor = PickColor(status.GetValueOrDefault("OpenSteamTool.dll"));
+
+        lblDwmapiStatus.Text = FormatStatus("dwmapi.dll", status.GetValueOrDefault("dwmapi.dll"));
+        lblDwmapiStatus.ForeColor = PickColor(status.GetValueOrDefault("dwmapi.dll"));
+
+        lblWinmmStatus.Text = FormatStatus("winmm.dll", status.GetValueOrDefault("winmm.dll"));
+        lblWinmmStatus.ForeColor = PickColor(status.GetValueOrDefault("winmm.dll"));
+    }
+
+    /// <summary>
+    /// 格式化单条 DLL 状态文字
+    /// </summary>
+    private static string FormatStatus(string name, (bool Root, bool Bin) s) =>
+        $"{name} → 根目录:{Tick(s.Root)} bin/:{Tick(s.Bin)}";
+
+    private static string Tick(bool ok) => ok ? "✓" : "✗";
+
+    private static Color PickColor((bool Root, bool Bin) s) =>
+        s.Root && s.Bin ? Color.Green : (s.Root || s.Bin ? Color.Orange : Color.Red);
+
+    #endregion
+
+    #region 注入页事件
+
+    private void BtnBrowseZip_Click(object sender, EventArgs e)
+    {
+        using var ofd = new OpenFileDialog
+        {
+            Filter = "ZIP 压缩包 (*.zip)|*.zip",
+            Title = "选择 OpenSteamTool 发布包"
+        };
+
+        if (!string.IsNullOrEmpty(txtZipPath.Text) && File.Exists(txtZipPath.Text))
+        {
+            try { ofd.InitialDirectory = Path.GetDirectoryName(txtZipPath.Text); }
+            catch { }
+        }
+
+        if (ofd.ShowDialog(this) == DialogResult.OK)
+        {
+            txtZipPath.Text = ofd.FileName;
+        }
+    }
+
+    private void BtnDeploy_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        var zipPath = txtZipPath.Text.Trim();
+        if (string.IsNullOrEmpty(zipPath) || !File.Exists(zipPath))
+        {
+            MessageBox.Show(this, "请选择有效的 OpenSteamTool ZIP 发布包。", "ZIP 无效",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        ClearLog();
+        Log($"开始部署...");
+        Log($"ZIP: {zipPath}");
+        Log($"目标 Steam: {_steamPath}");
+
+        // 如果 Steam 正在运行，提示先关闭
+        if (SteamController.IsSteamRunning())
+        {
+            var confirm = MessageBox.Show(this,
+                "Steam 正在运行中。继续部署可能会遇到文件锁定问题。\n是否先关闭 Steam 再继续？",
+                "Steam 正在运行",
+                MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+            if (confirm == DialogResult.Cancel)
+                return;
+
+            if (confirm == DialogResult.Yes)
+            {
+                SetStatus("正在停止 Steam...");
+                if (!SteamController.StopSteamAsync().Result)
+                {
+                    Log("⚠ 无法完全停止 Steam，可能部分文件被锁定");
+                }
+                else
+                {
+                    Log("✓ Steam 已停止");
+                }
+            }
+        }
+
+        SetStatus("正在部署 DLL 文件...");
+
+        var result = DllInjector.DeployFromZip(zipPath, _steamPath!, chkForceOverwrite.Checked);
+
+        // 显示日志
+        foreach (var f in result.DeployedFiles) Log($"✓ 部署: {f}");
+        foreach (var f in result.SkippedFiles) Log($"⊘ 跳过: {f}");
+        foreach (var e2 in result.Errors) Log($"✗ 错误: {e2}");
+
+        Log($"--- {result.Summary} ---");
+
+        if (result.Success)
+        {
+            SetStatus("部署完成！");
+            MessageBox.Show(this, $"部署成功完成！\n\n{result.Summary}", "部署成功",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        else
+        {
+            SetStatus("部署有错误");
+            MessageBox.Show(this, $"部署完成，但存在错误：\n\n{result.Summary}", "部分失败",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        RefreshDllStatusDisplay();
+    }
+
+    private async void BtnStopSteam_Click(object sender, EventArgs e)
+    {
+        SetStatus("正在停止 Steam...");
+        Enabled = false;
+
+        try
+        {
+            var success = await SteamController.StopSteamAsync();
+            if (success)
+            {
+                Log("✓ Steam 已停止");
+                SetStatus("Steam 已停止");
+            }
+            else
+            {
+                Log("⚠ 无法完全停止 Steam");
+                SetStatus("停止 Steam 失败");
+            }
+        }
+        finally
+        {
+            Enabled = true;
+            RefreshSteamRunningStatus();
+        }
+    }
+
+    private async void BtnStartSteam_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        SetStatus("正在启动 Steam...");
+        Enabled = false;
+
+        try
+        {
+            var success = await SteamController.StartSteamAsync(_steamPath!);
+            if (success)
+            {
+                Log("✓ Steam 已启动");
+                SetStatus("Steam 已启动");
+            }
+            else
+            {
+                Log("✗ 启动 Steam 失败");
+                SetStatus("启动 Steam 失败");
+            }
+        }
+        finally
+        {
+            Enabled = true;
+            RefreshSteamRunningStatus();
+        }
+    }
+
+    private async void BtnTestInject_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        // 验证 DLL 是否已部署（根目录有即可，bin/ 里的同名 DLL 会被自动替换）
+        var status = DllInjector.CheckDeploymentStatus(_steamPath!);
+        var allDeployed = status.Values.All(v => v.Root);
+        if (!allDeployed)
+        {
+            var missing = status.Where(kv => !kv.Value.Root).Select(kv => kv.Key);
+            var confirm = MessageBox.Show(this,
+                $"以下 DLL 尚未部署：\n{string.Join("\n", missing)}\n\n是否仍要继续重启 Steam？",
+                "DLL 未完全部署",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes)
+                return;
+        }
+
+        ClearLog();
+        Log("=== 注入验证测试 ===");
+        Log("步骤 1: 停止 Steam...");
+        SetStatus("正在停止 Steam...");
+        Enabled = false;
+
+        try
+        {
+            // 停止
+            await SteamController.StopSteamAsync();
+            await Task.Delay(500);
+            Log("✓ Steam 已停止");
+
+            // 启动
+            Log("步骤 2: 启动 Steam...");
+            SetStatus("正在启动 Steam...");
+
+            await SteamController.StartSteamAsync(_steamPath!);
+            Log("✓ Steam 已启动（等待 5 秒让 DLL 加载）");
+            await Task.Delay(5000);
+
+            // 检测
+            Log("步骤 3: 检查注入是否成功...");
+            SetStatus("正在检测注入...");
+
+            bool steamRunning = SteamController.IsSteamRunning();
+
+            // 验证 DLL 文件存在
+            var deploymentStatus = DllInjector.CheckDeploymentStatus(_steamPath!);
+            bool dllOk = deploymentStatus.GetValueOrDefault("OpenSteamTool.dll").Root &&
+                         deploymentStatus.GetValueOrDefault("dwmapi.dll").Root;
+
+            if (steamRunning && dllOk)
+            {
+                Log("✓ Steam 运行中 + DLL 文件已就位");
+                Log("✓ 注入应该成功！如果 Steam 正常启动，说明 hook 工作正常");
+                SetStatus("注入验证完成 ✓");
+
+                MessageBox.Show(this,
+                    "Steam 已成功重启，DLL 注入应该已生效。\n\n" +
+                    "如果 Steam 正常启动且 Lua 脚本生效，说明注入成功！",
+                    "注入验证", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else if (!steamRunning)
+            {
+                Log("✗ Steam 没有在运行");
+                MessageBox.Show(this, "Steam 未能成功启动。请检查 DLL 文件是否有损坏或版本不兼容。",
+                    "启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            else
+            {
+                Log("⚠ Steam 运行中，但 DLL 文件缺失");
+                MessageBox.Show(this,
+                    "Steam 已启动，但 DLL 文件未完全部署。请检查部署步骤。",
+                    "部分问题", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        finally
+        {
+            Enabled = true;
+            RefreshSteamRunningStatus();
+        }
+    }
+
+    private void RefreshSteamRunningStatus()
+    {
+        var running = SteamController.IsSteamRunning();
+        lblSteamRunningValue.Text = running ? "● 运行中" : "未运行";
+        lblSteamRunningValue.ForeColor = running ? Color.Green : Color.Gray;
+    }
+
+    #endregion
+
+    #region Lua 页事件
+
+    private void RefreshLuaDisplay()
+    {
+        if (string.IsNullOrEmpty(_steamPath))
+        {
+            txtLuaDir.Text = "";
+            listScripts.Items.Clear();
+            return;
+        }
+
+        var luaDir = LuaManager.GetLuaDirectory(_steamPath);
+        txtLuaDir.Text = luaDir;
+
+        var scripts = LuaManager.GetInstalledScripts(_steamPath);
+        listScripts.Items.Clear();
+
+        foreach (var s in scripts)
+        {
+            var item = new ListViewItem(s.FileName);
+            item.SubItems.Add(s.SizeDisplay);
+            item.SubItems.Add(s.LastModified.ToString("yyyy-MM-dd HH:mm:ss"));
+            item.Tag = s.FullPath;
+            listScripts.Items.Add(item);
+        }
+    }
+
+    private void BtnRefreshLua_Click(object sender, EventArgs e)
+    {
+        RefreshLuaDisplay();
+        SetStatus("Lua 脚本列表已刷新");
+    }
+
+    private void BtnOpenLuaDir_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        var luaDir = LuaManager.EnsureLuaDirectory(_steamPath!);
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = luaDir,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"无法打开目录: {ex.Message}", "错误",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void ListScripts_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (listScripts.SelectedItems.Count == 0)
+        {
+            txtScriptContent.Clear();
+            return;
+        }
+
+        var path = listScripts.SelectedItems[0].Tag as string;
+        if (path != null && File.Exists(path))
+        {
+            try
+            {
+                txtScriptContent.Text = File.ReadAllText(path);
+                _currentEditingLuaPath = path;
+            }
+            catch { txtScriptContent.Text = "(无法读取文件)"; }
+        }
+    }
+
+    private void BtnImportLua_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        using var ofd = new OpenFileDialog
+        {
+            Filter = "Lua 脚本 (*.lua)|*.lua",
+            Title = "选择 Lua 脚本导入",
+            Multiselect = true
+        };
+
+        if (ofd.ShowDialog(this) == DialogResult.OK)
+        {
+            var results = LuaManager.ImportScripts(ofd.FileNames, _steamPath!, true);
+            var success = results.Count(r => r.Success);
+            var failed = results.Count - success;
+
+            RefreshLuaDisplay();
+            SetStatus($"导入完成: 成功 {success}，失败 {failed}");
+
+            if (failed > 0)
+            {
+                var errorMsg = string.Join("\n",
+                    results.Where(r => !r.Success).Select(r => $"{r.FileName}: {r.Error}"));
+                MessageBox.Show(this, errorMsg, "部分导入失败",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                MessageBox.Show(this, $"成功导入 {success} 个 Lua 脚本！", "导入成功",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+    }
+
+    private void BtnDeleteLua_Click(object sender, EventArgs e)
+    {
+        if (listScripts.SelectedItems.Count == 0)
+        {
+            MessageBox.Show(this, "请先选择要删除的脚本。", "提示",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var fileName = listScripts.SelectedItems[0].Text;
+        var confirm = MessageBox.Show(this,
+            $"确定要删除脚本「{fileName}」吗？",
+            "确认删除", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+        if (confirm != DialogResult.Yes) return;
+
+        var fullPath = listScripts.SelectedItems[0].Tag as string;
+        if (fullPath != null && File.Exists(fullPath))
+        {
+            try
+            {
+                File.Delete(fullPath);
+                RefreshLuaDisplay();
+                txtScriptContent.Clear();
+                SetStatus($"已删除: {fileName}");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"删除失败: {ex.Message}", "错误",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+
+    private void BtnEditLua_Click(object sender, EventArgs e)
+    {
+        if (listScripts.SelectedItems.Count == 0)
+        {
+            MessageBox.Show(this, "请先选择要编辑的脚本。", "提示",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var path = listScripts.SelectedItems[0].Tag as string;
+        if (path == null) return;
+
+        try
+        {
+            // 用记事本打开 - 简单直接
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "notepad.exe",
+                Arguments = $"\"{path}\"",
+                UseShellExecute = false
+            });
+            SetStatus($"已打开编辑器: {Path.GetFileName(path)}");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"无法打开编辑器: {ex.Message}", "错误",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void BtnQuickAddCreate_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        if (!int.TryParse(txtQuickAddAppId.Text.Trim(), out var appId) || appId <= 0)
+        {
+            MessageBox.Show(this, "请输入有效的 AppId（正整数）。", "AppId 无效",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var depotKey = txtQuickAddDepotKey.Text.Trim();
+        var token = txtQuickAddToken.Text.Trim();
+
+        var content = LuaManager.GenerateSampleScript(appId,
+            string.IsNullOrEmpty(depotKey) ? null : depotKey,
+            string.IsNullOrEmpty(token) ? null : token);
+
+        // 确认文件名
+        var fileName = $"app_{appId}.lua";
+        var confirm = MessageBox.Show(this,
+            $"将创建脚本:\n{Path.Combine(LuaManager.GetLuaDirectory(_steamPath!), fileName)}\n\n内容:\n{content}\n\n是否继续？",
+            "确认创建", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+        if (confirm != DialogResult.Yes) return;
+
+        try
+        {
+            var luaDir = LuaManager.EnsureLuaDirectory(_steamPath!);
+            var targetFile = Path.Combine(luaDir, fileName);
+            File.WriteAllText(targetFile, content);
+
+            RefreshLuaDisplay();
+            txtScriptContent.Text = content;
+            txtQuickAddAppId.Clear();
+            txtQuickAddDepotKey.Clear();
+            txtQuickAddToken.Clear();
+
+            SetStatus($"✓ 已创建脚本: {fileName}");
+            MessageBox.Show(this,
+                $"✓ 脚本已创建！\n\n路径: {targetFile}\n\nOpenSteamTool 会自动热重载，无需重启 Steam。",
+                "创建成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"创建失败: {ex.Message}", "错误",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    #endregion
+
+    #region 游戏搜索页事件
+
+    private async void TxtSearchKeyword_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter)
+        {
+            e.SuppressKeyPress = true;
+            await PerformSearchAsync();
+        }
+    }
+
+    private async void BtnSearchGame_Click(object sender, EventArgs e)
+    {
+        await PerformSearchAsync();
+    }
+
+    private async Task PerformSearchAsync()
+    {
+        var keyword = txtSearchKeyword.Text.Trim();
+        if (string.IsNullOrEmpty(keyword))
+        {
+            MessageBox.Show(this, "请输入搜索关键词。", "提示",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        SetStatus($"正在搜索「{keyword}」...");
+        Enabled = false;
+        btnSearchGame.Enabled = false;
+        lblSearchInfo.Text = "搜索中...";
+        listSearchResults.Items.Clear();
+
+        try
+        {
+            var results = await SteamGameSearcher.SearchAsync(keyword, 50);
+
+            listSearchResults.Items.Clear();
+            foreach (var game in results)
+            {
+                var item = new ListViewItem(game.Name);
+                item.SubItems.Add(game.AppId.ToString());
+                item.SubItems.Add(game.PriceText ?? "-");
+                item.SubItems.Add(game.Developer ?? "-");
+                item.Tag = game;
+                listSearchResults.Items.Add(item);
+            }
+
+            lblSearchInfo.Text = $"找到 {results.Count} 个结果";
+            SetStatus($"搜索完成，找到 {results.Count} 个游戏");
+        }
+        catch (Exception ex)
+        {
+            lblSearchInfo.Text = "搜索失败";
+            MessageBox.Show(this, $"搜索失败: {ex.Message}", "错误",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus("搜索失败");
+        }
+        finally
+        {
+            Enabled = true;
+            btnSearchGame.Enabled = true;
+            txtSearchKeyword.Focus();
+        }
+    }
+
+    private void BtnAddSelectedGame_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        if (listSearchResults.SelectedItems.Count == 0)
+        {
+            MessageBox.Show(this, "请先选择要添加的游戏。", "提示",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var games = listSearchResults.SelectedItems.Cast<ListViewItem>()
+            .Select(i => i.Tag as SteamGameSearchResult)
+            .Where(g => g != null)
+            .Cast<SteamGameSearchResult>()
+            .ToList();
+
+        AddGamesToLua(games);
+    }
+
+    private void BtnAddAllGames_Click(object sender, EventArgs e)
+    {
+        if (!EnsureSteamPath()) return;
+
+        if (listSearchResults.Items.Count == 0)
+        {
+            MessageBox.Show(this, "搜索结果为空，请先搜索游戏。", "提示",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var games = listSearchResults.Items.Cast<ListViewItem>()
+            .Select(i => i.Tag as SteamGameSearchResult)
+            .Where(g => g != null)
+            .Cast<SteamGameSearchResult>()
+            .ToList();
+
+        if (games.Count > 10)
+        {
+            var confirm = MessageBox.Show(this,
+                $"即将批量添加 {games.Count} 个游戏的 Lua 脚本。\n是否继续？",
+                "批量添加", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes) return;
+        }
+
+        AddGamesToLua(games);
+    }
+
+    private void AddGamesToLua(List<SteamGameSearchResult> games)
+    {
+        var luaDir = LuaManager.EnsureLuaDirectory(_steamPath!);
+        var overwrite = chkAddExisting.Checked;
+        var successCount = 0;
+        var skippedCount = 0;
+        var errors = new List<string>();
+
+        foreach (var game in games)
+        {
+            var fileName = $"app_{game.AppId}.lua";
+            var targetFile = Path.Combine(luaDir, fileName);
+
+            if (File.Exists(targetFile) && !overwrite)
+            {
+                skippedCount++;
+                continue;
+            }
+
+            try
+            {
+                var content = LuaManager.GenerateSampleScript(game.AppId);
+                File.WriteAllText(targetFile, content);
+                successCount++;
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{game.Name} ({game.AppId}): {ex.Message}");
+            }
+        }
+
+        RefreshLuaDisplay();
+
+        var summary = $"成功创建 {successCount} 个脚本";
+        if (skippedCount > 0) summary += $"，跳过 {skippedCount} 个已存在";
+        if (errors.Count > 0) summary += $"，{errors.Count} 个失败";
+
+        SetStatus(summary);
+
+        if (errors.Count > 0)
+        {
+            MessageBox.Show(this,
+                $"{summary}\n\n失败详情:\n{string.Join("\n", errors)}",
+                "部分失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        else
+        {
+            MessageBox.Show(this,
+                $"✓ {summary}！\n\n脚本已创建在:\n{luaDir}\n\nOpenSteamTool 会自动热重载。",
+                "添加成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+    }
+
+    #endregion
+}
