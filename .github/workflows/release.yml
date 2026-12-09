@@ -1,0 +1,78 @@
+name: Build & Release
+
+on:
+  # PR merge 到 main 分支后触发
+  push:
+    branches:
+      - main
+
+  # 每日 UTC 00:00 触发（即 UTC 24:00）
+  schedule:
+    - cron: '0 0 * * *'
+
+  # 手动触发
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release 版本号（如 v1.0.0），留空则自动生成'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build & Publish
+        run: |
+          pwsh -File ./build.ps1 -Configuration Release -Clean
+
+      - name: Create zip package
+        run: |
+          Compress-Archive -Path ./publish/* -DestinationPath ./OpenSteamTool-plus-Release.zip -Force
+
+      - name: Generate release tag
+        id: tag
+        run: |
+          $commitHash = git rev-parse --short HEAD
+          $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+          $tag = "v$timestamp-$commitHash"
+          $name = "Release $tag"
+
+          # 如果是手动触发且用户提供了版本号
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch' -and '${{ github.event.inputs.version }}') {
+            $tag = '${{ github.event.inputs.version }}'
+            $name = "Release $tag (manual)"
+          }
+
+          Write-Host "tag=$tag"
+          Write-Host "name=$name"
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "name=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: ${{ steps.tag.outputs.name }}
+          body: |
+            ## OpenSteamTool-Desktop++ Release
+
+            - **触发方式**: ${{ github.event_name }}
+            - **Commit**: ${{ github.sha }}
+            - **构建时间**: UTC $(date -u '+%Y-%m-%d %H:%M:%S')
+          files: |
+            ./OpenSteamTool-plus-Release.zip
+          draft: false
+          prerelease: false
