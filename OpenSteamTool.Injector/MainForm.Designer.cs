@@ -17,7 +17,6 @@ partial class MainForm
         tabOverview = new TabPage();
         tabInject = new TabPage();
         tabLua = new TabPage();
-        tabSearch = new TabPage();
         tabInfo = new TabPage();
         txtInfo = new WebBrowser();
         statusStrip = new StatusStrip();
@@ -80,31 +79,10 @@ partial class MainForm
         grpScriptContent = new GroupBox();
         txtScriptContent = new TextBox();
 
-        // === 搜索页 ===
-        lblSearchKeyword = new Label();
-        txtSearchKeyword = new TextBox();
-        btnSearchGame = new Button();
-        chkAddExisting = new CheckBox();
-        // 搜索页 - Lua 目录（与 Lua 页同步）
-        lblLuaDirSearch = new Label();
-        txtLuaDirSearch = new TextBox();
-        btnBrowseLuaDirSearch = new Button();
-        btnApplyLuaDirSearch = new Button();
-        grpSearchResults = new GroupBox();
-        listSearchResults = new ListView();
-        colSearchName = new ColumnHeader();
-        colSearchAppId = new ColumnHeader();
-        colSearchPrice = new ColumnHeader();
-        colSearchDeveloper = new ColumnHeader();
-        btnAddSelectedGame = new Button();
-        btnAddAllGames = new Button();
-        lblSearchInfo = new Label();
-
         tabControl.SuspendLayout();
         tabOverview.SuspendLayout();
         tabInject.SuspendLayout();
         tabLua.SuspendLayout();
-        tabSearch.SuspendLayout();
         tabInfo.SuspendLayout();
         grpDllStatus.SuspendLayout();
         grpResult.SuspendLayout();
@@ -112,7 +90,6 @@ partial class MainForm
         grpScripts.SuspendLayout();
         grpQuickAdd.SuspendLayout();
         grpScriptContent.SuspendLayout();
-        grpSearchResults.SuspendLayout();
         statusStrip.SuspendLayout();
         SuspendLayout();
 
@@ -120,7 +97,6 @@ partial class MainForm
         tabControl.Controls.Add(tabOverview);
         tabControl.Controls.Add(tabInject);
         tabControl.Controls.Add(tabLua);
-        tabControl.Controls.Add(tabSearch);
         tabControl.Controls.Add(tabInfo);
         tabControl.Dock = DockStyle.Fill;
         tabControl.Location = new Point(0, 0);
@@ -178,30 +154,13 @@ partial class MainForm
         tabLua.TabIndex = 2;
         tabLua.UseVisualStyleBackColor = true;
 
-        // tabSearch
-        tabSearch.Controls.Add(grpSearchResults);
-        tabSearch.Controls.Add(chkAddExisting);
-        tabSearch.Controls.Add(btnSearchGame);
-        tabSearch.Controls.Add(txtSearchKeyword);
-        tabSearch.Controls.Add(lblSearchKeyword);
-        tabSearch.Controls.Add(btnApplyLuaDirSearch);
-        tabSearch.Controls.Add(btnBrowseLuaDirSearch);
-        tabSearch.Controls.Add(txtLuaDirSearch);
-        tabSearch.Controls.Add(lblLuaDirSearch);
-        tabSearch.Padding = new Padding(10);
-        tabSearch.Location = new Point(4, 26);
-        tabSearch.Name = "tabSearch";
-        tabSearch.Size = new Size(712, 490);
-        tabSearch.TabIndex = 3;
-        tabSearch.UseVisualStyleBackColor = true;
-
         // tabInfo
         tabInfo.Controls.Add(txtInfo);
         tabInfo.Padding = new Padding(10);
         tabInfo.Location = new Point(4, 26);
         tabInfo.Name = "tabInfo";
         tabInfo.Size = new Size(712, 490);
-        tabInfo.TabIndex = 4;
+        tabInfo.TabIndex = 3;
         tabInfo.UseVisualStyleBackColor = true;
 
         // txtInfo
@@ -463,7 +422,6 @@ partial class MainForm
         txtLuaDir.Name = "txtLuaDir";
         txtLuaDir.Size = new Size(440, 25);
         txtLuaDir.TabIndex = 1;
-        txtLuaDir.TextChanged += TxtLuaDir_TextChanged;
 
         // btnBrowseLuaDir
         btnBrowseLuaDir.Location = new Point(546, 16);
@@ -637,130 +595,6 @@ partial class MainForm
         txtScriptContent.Size = new Size(665, 108);
         txtScriptContent.TabIndex = 0;
 
-        // === 搜索页控件布局 ===
-
-        // lblSearchKeyword
-        lblSearchKeyword.AutoSize = true;
-        lblSearchKeyword.Location = new Point(15, 20);
-        lblSearchKeyword.Name = "lblSearchKeyword";
-        lblSearchKeyword.Size = new Size(76, 19);
-        lblSearchKeyword.TabIndex = 0;
-
-        // txtSearchKeyword
-        txtSearchKeyword.Location = new Point(95, 17);
-        txtSearchKeyword.Name = "txtSearchKeyword";
-        txtSearchKeyword.Size = new Size(465, 25);
-        txtSearchKeyword.TabIndex = 1;
-        txtSearchKeyword.KeyDown += TxtSearchKeyword_KeyDown;
-
-        // btnSearchGame
-        btnSearchGame.Location = new Point(566, 16);
-        btnSearchGame.Name = "btnSearchGame";
-        btnSearchGame.Size = new Size(80, 27);
-        btnSearchGame.TabIndex = 2;
-        btnSearchGame.UseVisualStyleBackColor = true;
-        btnSearchGame.Click += BtnSearchGame_Click;
-
-        // chkAddExisting
-        chkAddExisting.AutoSize = true;
-        chkAddExisting.Checked = true;
-        chkAddExisting.CheckState = CheckState.Checked;
-        chkAddExisting.Location = new Point(15, 52);
-        chkAddExisting.Name = "chkAddExisting";
-        chkAddExisting.Size = new Size(220, 23);
-        chkAddExisting.TabIndex = 3;
-        chkAddExisting.UseVisualStyleBackColor = true;
-
-        // lblLuaDirSearch
-        lblLuaDirSearch.AutoSize = true;
-        lblLuaDirSearch.Location = new Point(15, 84);
-        lblLuaDirSearch.Name = "lblLuaDirSearch";
-        lblLuaDirSearch.Size = new Size(80, 19);
-        lblLuaDirSearch.TabIndex = 4;
-
-        // txtLuaDirSearch
-        txtLuaDirSearch.Location = new Point(100, 81);
-        txtLuaDirSearch.Name = "txtLuaDirSearch";
-        txtLuaDirSearch.Size = new Size(465, 25);
-        txtLuaDirSearch.TabIndex = 5;
-        txtLuaDirSearch.TextChanged += TxtLuaDirSearch_TextChanged;
-
-        // btnBrowseLuaDirSearch
-        btnBrowseLuaDirSearch.Location = new Point(571, 80);
-        btnBrowseLuaDirSearch.Name = "btnBrowseLuaDirSearch";
-        btnBrowseLuaDirSearch.Size = new Size(60, 27);
-        btnBrowseLuaDirSearch.TabIndex = 6;
-        btnBrowseLuaDirSearch.UseVisualStyleBackColor = true;
-        btnBrowseLuaDirSearch.Click += BtnBrowseLuaDirSearch_Click;
-
-        // btnApplyLuaDirSearch
-        btnApplyLuaDirSearch.Location = new Point(637, 80);
-        btnApplyLuaDirSearch.Name = "btnApplyLuaDirSearch";
-        btnApplyLuaDirSearch.Size = new Size(60, 27);
-        btnApplyLuaDirSearch.TabIndex = 7;
-        btnApplyLuaDirSearch.UseVisualStyleBackColor = true;
-        btnApplyLuaDirSearch.Click += BtnApplyLuaDirSearch_Click;
-
-        // grpSearchResults
-        grpSearchResults.Controls.Add(lblSearchInfo);
-        grpSearchResults.Controls.Add(btnAddAllGames);
-        grpSearchResults.Controls.Add(btnAddSelectedGame);
-        grpSearchResults.Controls.Add(listSearchResults);
-        grpSearchResults.Location = new Point(15, 115);
-        grpSearchResults.Name = "grpSearchResults";
-        grpSearchResults.Size = new Size(685, 358);
-        grpSearchResults.TabIndex = 7;
-        grpSearchResults.TabStop = false;
-
-        // listSearchResults
-        listSearchResults.Columns.AddRange(new[] { colSearchName, colSearchAppId, colSearchPrice, colSearchDeveloper });
-        listSearchResults.FullRowSelect = true;
-        listSearchResults.GridLines = true;
-        listSearchResults.HeaderStyle = ColumnHeaderStyle.Nonclickable;
-        listSearchResults.HideSelection = false;
-        listSearchResults.Location = new Point(10, 24);
-        listSearchResults.MultiSelect = true;
-        listSearchResults.Name = "listSearchResults";
-        listSearchResults.ShowItemToolTips = true;
-        listSearchResults.Size = new Size(665, 274);
-        listSearchResults.TabIndex = 0;
-        listSearchResults.UseCompatibleStateImageBehavior = false;
-        listSearchResults.View = View.Details;
-
-        // colSearchName
-        colSearchName.Width = 280;
-        // colSearchAppId
-        colSearchAppId.Width = 90;
-        // colSearchPrice
-        colSearchPrice.Width = 80;
-        // colSearchDeveloper
-        colSearchDeveloper.Width = 180;
-
-        // btnAddSelectedGame
-        btnAddSelectedGame.Location = new Point(10, 304);
-        btnAddSelectedGame.Name = "btnAddSelectedGame";
-        btnAddSelectedGame.Size = new Size(170, 40);
-        btnAddSelectedGame.TabIndex = 1;
-        btnAddSelectedGame.UseVisualStyleBackColor = true;
-        btnAddSelectedGame.Click += BtnAddSelectedGame_Click;
-
-        // btnAddAllGames
-        btnAddAllGames.Location = new Point(186, 304);
-        btnAddAllGames.Name = "btnAddAllGames";
-        btnAddAllGames.Size = new Size(170, 40);
-        btnAddAllGames.TabIndex = 2;
-        btnAddAllGames.UseVisualStyleBackColor = true;
-        btnAddAllGames.Click += BtnAddAllGames_Click;
-
-        // lblSearchInfo
-        lblSearchInfo.AutoSize = true;
-        lblSearchInfo.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
-        lblSearchInfo.ForeColor = Color.DimGray;
-        lblSearchInfo.Location = new Point(370, 314);
-        lblSearchInfo.Name = "lblSearchInfo";
-        lblSearchInfo.Size = new Size(0, 19);
-        lblSearchInfo.TabIndex = 3;
-
         // MainForm
         AutoScaleDimensions = new SizeF(7F, 17F);
         AutoScaleMode = AutoScaleMode.Font;
@@ -780,8 +614,6 @@ partial class MainForm
         tabInject.PerformLayout();
         tabLua.ResumeLayout(false);
         tabLua.PerformLayout();
-        tabSearch.ResumeLayout(false);
-        tabSearch.PerformLayout();
         tabInfo.ResumeLayout(false);
         grpDllStatus.ResumeLayout(false);
         grpDllStatus.PerformLayout();
@@ -794,8 +626,6 @@ partial class MainForm
         grpQuickAdd.PerformLayout();
         grpScriptContent.ResumeLayout(false);
         grpScriptContent.PerformLayout();
-        grpSearchResults.ResumeLayout(false);
-        grpSearchResults.PerformLayout();
         statusStrip.ResumeLayout(false);
         statusStrip.PerformLayout();
         ResumeLayout(false);
@@ -807,7 +637,6 @@ partial class MainForm
     private TabPage tabOverview;
     private TabPage tabInject;
     private TabPage tabLua;
-    private TabPage tabSearch;
     private TabPage tabInfo;
     private WebBrowser txtInfo;
     private StatusStrip statusStrip;
@@ -869,24 +698,4 @@ partial class MainForm
     private Button btnQuickAddCreate;
     private GroupBox grpScriptContent;
     private TextBox txtScriptContent;
-
-    // 搜索页
-    private Label lblSearchKeyword;
-    private TextBox txtSearchKeyword;
-    private Button btnSearchGame;
-    private CheckBox chkAddExisting;
-    // 搜索页 - Lua 目录（与 Lua 页同步）
-    private Label lblLuaDirSearch;
-    private TextBox txtLuaDirSearch;
-    private Button btnBrowseLuaDirSearch;
-    private Button btnApplyLuaDirSearch;
-    private GroupBox grpSearchResults;
-    private ListView listSearchResults;
-    private ColumnHeader colSearchName;
-    private ColumnHeader colSearchAppId;
-    private ColumnHeader colSearchPrice;
-    private ColumnHeader colSearchDeveloper;
-    private Button btnAddSelectedGame;
-    private Button btnAddAllGames;
-    private Label lblSearchInfo;
 }

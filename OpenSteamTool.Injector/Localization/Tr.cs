@@ -57,6 +57,7 @@ public static class Tr
     public static string StatusDeleted => T("已删除: {0}", "Deleted: {0}");
     public static string StatusOpenedEditor => T("已打开编辑器: {0}", "Opened editor: {0}");
     public static string StatusScriptCreated => T("✓ 已创建脚本: {0}", "✓ Created script: {0}");
+    public static string StatusFetchingMetadata => T("正在获取 {0} 个游戏的元数据（depots/密钥/token）...", "Fetching metadata for {0} games (depots/keys/tokens)...");
 
     // === 概览页 ===
     public static string LangLabel => T("语言:", "Language:");
@@ -204,6 +205,8 @@ public static class Tr
     public static string MsgBatchSummary => T("成功创建 {0} 个脚本", "Successfully created {0} scripts");
     public static string MsgBatchSkip => T("，跳过 {0} 个已存在", ", skipped {0} existing");
     public static string MsgBatchFail => T("，{0} 个失败", ", {0} failed");
+    public static string MsgBatchMetaFail => T("，{0} 个元数据获取失败（降级生成）", ", {0} metadata fetch failed (fallback)");
+    public static string MsgMetaFetchedFallback => T("App {0}: 元数据获取失败，使用降级方案 ({1})", "App {0}: metadata fetch failed, using fallback ({1})");
     public static string MsgBatchPartialDetail => T("{0}\n\n失败详情:\n{1}", "{0}\n\nFail details:\n{1}");
     public static string MsgBatchSuccessDetail => T("✓ {0}！\n\n脚本已创建在:\n{1}\n\nOpenSteamTool 会自动热重载。", "✓ {0}!\n\nScripts created at:\n{1}\n\nOpenSteamTool auto-reloads.");
 

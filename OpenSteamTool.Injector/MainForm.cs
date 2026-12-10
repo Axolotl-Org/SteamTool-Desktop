@@ -24,11 +24,6 @@ public partial class MainForm : Form
     private string? _customLuaDir;
 
     /// <summary>
-    /// 防止两个 Lua 目录 TextBox 互相同步时无限循环
-    /// </summary>
-    private bool _suppressLuaDirSync;
-
-    /// <summary>
     /// 上次部署的 ZIP 包路径
     /// </summary>
     private string? _lastZipPath;
@@ -179,7 +174,6 @@ public partial class MainForm : Form
         tabOverview.Text = Tr.TabOverview;
         tabInject.Text = Tr.TabInject;
         tabLua.Text = Tr.TabLua;
-        tabSearch.Text = Tr.TabSearch;
         tabInfo.Text = Tr.TabInfo;
 
         // 状态栏初始文字
@@ -229,21 +223,6 @@ public partial class MainForm : Form
         colFileName.Text = Tr.ColFileName;
         colSize.Text = Tr.ColSize;
         colModified.Text = Tr.ColModified;
-
-        // === 搜索页 ===
-        lblSearchKeyword.Text = Tr.SearchKeywordLabel;
-        btnSearchGame.Text = Tr.Search;
-        chkAddExisting.Text = Tr.AllowOverwrite;
-        lblLuaDirSearch.Text = Tr.LuaDirLabel;
-        btnBrowseLuaDirSearch.Text = Tr.Browse;
-        btnApplyLuaDirSearch.Text = Tr.ApplyShort;
-        grpSearchResults.Text = Tr.GrpSearchResults;
-        colSearchName.Text = Tr.ColGameName;
-        colSearchAppId.Text = "AppId";
-        colSearchPrice.Text = Tr.ColPrice;
-        colSearchDeveloper.Text = Tr.ColDeveloper;
-        btnAddSelectedGame.Text = Tr.AddSelected;
-        btnAddAllGames.Text = Tr.AddAll;
 
         // 语言切换后刷新动态状态文字
         RefreshAllStatus();
@@ -901,14 +880,11 @@ public partial class MainForm : Form
         if (string.IsNullOrEmpty(luaDir))
         {
             txtLuaDir.Text = "";
-            txtLuaDirSearch.Text = "";
             listScripts.Items.Clear();
             return;
         }
 
-        // 同步两个输入框（避免 TextChanged 事件来回触发）
         if (txtLuaDir.Text != luaDir) txtLuaDir.Text = luaDir;
-        if (txtLuaDirSearch.Text != luaDir) txtLuaDirSearch.Text = luaDir;
 
         listScripts.Items.Clear();
 
@@ -966,22 +942,6 @@ public partial class MainForm : Form
         }
     }
 
-    private void TxtLuaDir_TextChanged(object sender, EventArgs e)
-    {
-        if (_suppressLuaDirSync) return;
-        _suppressLuaDirSync = true;
-        txtLuaDirSearch.Text = txtLuaDir.Text;
-        _suppressLuaDirSync = false;
-    }
-
-    private void TxtLuaDirSearch_TextChanged(object sender, EventArgs e)
-    {
-        if (_suppressLuaDirSync) return;
-        _suppressLuaDirSync = true;
-        txtLuaDir.Text = txtLuaDirSearch.Text;
-        _suppressLuaDirSync = false;
-    }
-
     private void BtnBrowseLuaDir_Click(object sender, EventArgs e)
     {
         using var fbd = new FolderBrowserDialog
@@ -996,10 +956,7 @@ public partial class MainForm : Form
 
         if (fbd.ShowDialog(this) == DialogResult.OK)
         {
-            _suppressLuaDirSync = true;
             txtLuaDir.Text = fbd.SelectedPath;
-            txtLuaDirSearch.Text = fbd.SelectedPath;
-            _suppressLuaDirSync = false;
             ApplyLuaDirectory(fbd.SelectedPath);
         }
     }
@@ -1010,51 +967,8 @@ public partial class MainForm : Form
         var path = txtLuaDir.Text.Trim();
         if (!ApplyLuaDirectory(path))
         {
-            RestoreLuaDirTextBoxes(oldPath);
+            txtLuaDir.Text = oldPath;
         }
-    }
-
-    private void BtnBrowseLuaDirSearch_Click(object sender, EventArgs e)
-    {
-        using var fbd = new FolderBrowserDialog
-        {
-            Description = Tr.FbdSelectLuaDir,
-            ShowNewFolderButton = true
-        };
-
-        var currentDir = GetCurrentLuaDir();
-        if (!string.IsNullOrEmpty(currentDir) && Directory.Exists(currentDir))
-            fbd.InitialDirectory = currentDir;
-
-        if (fbd.ShowDialog(this) == DialogResult.OK)
-        {
-            _suppressLuaDirSync = true;
-            txtLuaDir.Text = fbd.SelectedPath;
-            txtLuaDirSearch.Text = fbd.SelectedPath;
-            _suppressLuaDirSync = false;
-            ApplyLuaDirectory(fbd.SelectedPath);
-        }
-    }
-
-    private void BtnApplyLuaDirSearch_Click(object sender, EventArgs e)
-    {
-        var oldPath = GetCurrentLuaDir();
-        var path = txtLuaDirSearch.Text.Trim();
-        if (!ApplyLuaDirectory(path))
-        {
-            RestoreLuaDirTextBoxes(oldPath);
-        }
-    }
-
-    /// <summary>
-    /// 将两个 Lua 目录输入框恢复成指定旧值（UI 层回滚）
-    /// </summary>
-    private void RestoreLuaDirTextBoxes(string oldPath)
-    {
-        _suppressLuaDirSync = true;
-        txtLuaDir.Text = oldPath;
-        txtLuaDirSearch.Text = oldPath;
-        _suppressLuaDirSync = false;
     }
 
     /// <summary>
@@ -1283,182 +1197,6 @@ public partial class MainForm : Form
         {
             MessageBox.Show(this, string.Format(Tr.MsgCreateFailed, ex.Message), Tr.DlgError,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    #endregion
-
-    #region 游戏搜索页事件
-
-    private async void TxtSearchKeyword_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.KeyCode == Keys.Enter)
-        {
-            e.SuppressKeyPress = true;
-            await PerformSearchAsync();
-        }
-    }
-
-    private async void BtnSearchGame_Click(object sender, EventArgs e)
-    {
-        await PerformSearchAsync();
-    }
-
-    private async Task PerformSearchAsync()
-    {
-        var keyword = txtSearchKeyword.Text.Trim();
-        if (string.IsNullOrEmpty(keyword))
-        {
-            MessageBox.Show(this, Tr.MsgInputSearchKeyword, Tr.DlgTip,
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        SetStatus(string.Format(Tr.StatusSearching, keyword));
-        Enabled = false;
-        btnSearchGame.Enabled = false;
-        lblSearchInfo.Text = Tr.Searching;
-        listSearchResults.Items.Clear();
-
-        try
-        {
-            var results = await SteamGameSearcher.SearchAsync(keyword, 50);
-
-            listSearchResults.Items.Clear();
-            foreach (var game in results)
-            {
-                var item = new ListViewItem(game.Name);
-                item.SubItems.Add(game.AppId.ToString());
-                item.SubItems.Add(game.PriceText ?? "-");
-                item.SubItems.Add(game.Developer ?? "-");
-                item.Tag = game;
-                listSearchResults.Items.Add(item);
-            }
-
-            lblSearchInfo.Text = string.Format(Tr.SearchResultCount, results.Count);
-            SetStatus(string.Format(Tr.StatusSearchDone, results.Count));
-        }
-        catch (Exception ex)
-        {
-            lblSearchInfo.Text = Tr.StatusSearchFailed;
-            MessageBox.Show(this, string.Format(Tr.StatusSearchFailed + ": {0}", ex.Message), Tr.DlgError,
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-            SetStatus(Tr.StatusSearchFailed);
-        }
-        finally
-        {
-            Enabled = true;
-            btnSearchGame.Enabled = true;
-            txtSearchKeyword.Focus();
-        }
-    }
-
-    private void BtnAddSelectedGame_Click(object sender, EventArgs e)
-    {
-        if (!EnsureSteamPath()) return;
-
-        if (listSearchResults.SelectedItems.Count == 0)
-        {
-            MessageBox.Show(this, Tr.MsgSelectGameFirst, Tr.DlgTip,
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        var games = listSearchResults.SelectedItems.Cast<ListViewItem>()
-            .Select(i => i.Tag as SteamGameSearchResult)
-            .Where(g => g != null)
-            .Cast<SteamGameSearchResult>()
-            .ToList();
-
-        AddGamesToLua(games);
-    }
-
-    private void BtnAddAllGames_Click(object sender, EventArgs e)
-    {
-        if (!EnsureSteamPath()) return;
-
-        if (listSearchResults.Items.Count == 0)
-        {
-            MessageBox.Show(this, Tr.MsgNoSearchResults, Tr.DlgTip,
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        var games = listSearchResults.Items.Cast<ListViewItem>()
-            .Select(i => i.Tag as SteamGameSearchResult)
-            .Where(g => g != null)
-            .Cast<SteamGameSearchResult>()
-            .ToList();
-
-        if (games.Count > 10)
-        {
-            var confirm = MessageBox.Show(this,
-                string.Format(Tr.MsgConfirmBatchAdd, games.Count),
-                Tr.DlgBatchAdd, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm != DialogResult.Yes) return;
-        }
-
-        AddGamesToLua(games);
-    }
-
-    private void AddGamesToLua(List<SteamGameSearchResult> games)
-    {
-        var luaDir = GetCurrentLuaDir();
-        if (string.IsNullOrEmpty(luaDir))
-        {
-            MessageBox.Show(this, Tr.MsgLuaDirNotSet, Tr.DlgNotConfigured,
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-
-        LuaManager.EnsureLuaDirectoryByPath(luaDir);
-        var overwrite = chkAddExisting.Checked;
-        var successCount = 0;
-        var skippedCount = 0;
-        var errors = new List<string>();
-
-        foreach (var game in games)
-        {
-            var fileName = $"app_{game.AppId}.lua";
-            var targetFile = Path.Combine(luaDir, fileName);
-
-            if (File.Exists(targetFile) && !overwrite)
-            {
-                skippedCount++;
-                continue;
-            }
-
-            try
-            {
-                var content = LuaManager.GenerateSampleScript(game.AppId);
-                File.WriteAllText(targetFile, content);
-                successCount++;
-            }
-            catch (Exception ex)
-            {
-                errors.Add($"{game.Name} ({game.AppId}): {ex.Message}");
-            }
-        }
-
-        RefreshLuaDisplay();
-
-        var summary = string.Format(Tr.MsgBatchSummary, successCount);
-        if (skippedCount > 0) summary += string.Format(Tr.MsgBatchSkip, skippedCount);
-        if (errors.Count > 0) summary += string.Format(Tr.MsgBatchFail, errors.Count);
-
-        SetStatus(summary);
-
-        if (errors.Count > 0)
-        {
-            MessageBox.Show(this,
-                string.Format(Tr.MsgBatchPartialDetail, summary, string.Join("\n", errors)),
-                Tr.DlgPartialFail, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
-        else
-        {
-            MessageBox.Show(this,
-                string.Format(Tr.MsgBatchSuccessDetail, summary, luaDir),
-                Tr.DlgAddSuccess, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 

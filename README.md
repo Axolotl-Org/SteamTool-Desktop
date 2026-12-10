@@ -29,7 +29,6 @@ OpenSteamTool 的核心是几枚 DLL（`OpenSteamTool.dll`、`dwmapi.dll`、`win
 - **Steam 自动检测** —— 启动时扫描注册表与常见安装位置，一键定位 Steam 根目录
 - **DLL 一键部署** —— 选择一份 OpenSteamTool 的 ZIP 发布包，自动解压并部署到正确位置（根目录 + `bin/`），还会检测覆盖状态
 - **Lua 脚本管理** —— 浏览、导入、创建、编辑侧载目录下的 `.lua` 文件；支持快速生成 `app_<AppId>.lua` 模板
-- **内置商店搜索** —— 不用开浏览器，直接在应用内搜游戏，AppId 一键带入模板
 - **注入验证流程** —— 点一下就能自动完成「停止 Steam → 重新启动 → 等待加载 → 检测状态」的完整链路
 
 目标用户：想要用 OpenSteamTool，但不想手撸文件复制和路径配置的玩家。
@@ -51,8 +50,7 @@ steamtool-desktop++/
 │       ├── DllInjector.cs            # ZIP 解压 + DLL 部署 + 状态检测
 │       ├── SteamDetector.cs          # Steam 安装路径自动检测与校验
 │       ├── SteamController.cs        # Steam 进程启动/停止
-│       ├── LuaManager.cs             # Lua 脚本模板生成与导入
-│       └── SteamGameSearcher.cs      # Steam 商店 Web 搜索
+│       └── LuaManager.cs             # Lua 脚本模板生成与导入
 ├── build.ps1                         # 一键构建 + 发布脚本
 ├── convert_md.py                     # info.md → info.html（Python 预处理）
 └── requirements.txt

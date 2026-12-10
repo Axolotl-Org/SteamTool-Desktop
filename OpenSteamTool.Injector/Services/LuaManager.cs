@@ -139,7 +139,7 @@ public static class LuaManager
     }
 
     /// <summary>
-    /// 创建示例 Lua 脚本内容
+    /// 创建示例 Lua 脚本内容（仅 AppId + 可选密钥 + token，降级方案）
     /// </summary>
     public static string GenerateSampleScript(int appId, string? depotKey = null, string? token = null)
     {
