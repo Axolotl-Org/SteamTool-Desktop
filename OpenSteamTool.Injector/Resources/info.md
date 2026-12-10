@@ -6,9 +6,9 @@
 
 OpenSteamTool Injector 是 OpenSteamTool 的配套工具，用于自动部署和管理 DLL 注入。
 
-- [pvzcxw/OpenSteamTool-plus(新版)](https://github.com/pvzcxw/OpenSteamTool-plus)
+- [pvzcxw/OpenSteamTool-plus(新版，实验性)](https://github.com/pvzcxw/OpenSteamTool-plus)
 
-- [daniipremium/BetterSteamTools(优化版，推荐使用)](https://github.com/daniipremium/BetterSteamTools)
+- [daniipremium/BetterSteamTools(优化版，效果更好)](https://github.com/daniipremium/BetterSteamTools)
 
 ## Steam 下载
 
@@ -24,13 +24,13 @@ SteamTool 是一个开源的 Steam 增强工具，通过 DLL 注入方式实现�
 
 SteamTool 使用 Lua 脚本定义要解锁的游戏。每个游戏一个 `.lua` 文件，包含 AppId、DepotKey、Token 等信息。
 
-### 如何获取 DepotKey 和 Token？
+### 如何解锁游戏？
 
-这些信息需要通过 Steam 官方接口或社区工具获取，请参考 OpenSteamTool 仓库的 Wiki。
+可以从[Lua Tools](https://lua.tools/)等平台获取lua脚本，或者在网上寻找类似的OpenSteamTool的lua脚本获取工具。
 
 ## 开源协议
 
-本项目基于 MIT 协议开源。
+本项目基于 APGLv3 协议开源。
 
 ## 技术支持
 
