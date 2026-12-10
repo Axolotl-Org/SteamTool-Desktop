@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v4
@@ -81,14 +83,26 @@ jobs:
             $prerelease = 'true'
           }
 
+          # ── Full Changelog (GitHub compare URL) ──
+          $lastTag = git tag --sort=-creatordate 2>$null | Select-Object -First 1
+          if ($lastTag) {
+            $compareUrl = "https://github.com/${{ github.repository }}/compare/$lastTag...$tag"
+            $changelogLine = "**Full Changelog**: $compareUrl"
+          } else {
+            $changelogLine = ''
+          }
+
           Write-Host "tag=$tag"
           Write-Host "name=$name"
           Write-Host "prerelease=$prerelease"
           Write-Host "build_time_utc=$buildTimeUtc"
+          Write-Host "changelog_from=$lastTag"
+
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "name=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "prerelease=$prerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "build_time_utc=$buildTimeUtc" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "changelog=$changelogLine" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -99,8 +113,9 @@ jobs:
             ## OpenSteamTool-Desktop++ Release
 
             - **触发方式**: ${{ github.event_name }}
-            - **Commit**: ${{ github.sha }}
             - **构建时间 (UTC)**: ${{ steps.meta.outputs.build_time_utc }}
+
+            ${{ steps.meta.outputs.changelog }}
           files: |
             ./${{ steps.zip.outputs.zip_name }}
           draft: false
