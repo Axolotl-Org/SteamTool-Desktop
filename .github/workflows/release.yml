@@ -6,10 +6,6 @@ on:
     branches:
       - main
 
-  # 每日 UTC 00:00 触发（即 UTC 24:00）
-  schedule:
-    - cron: '0 0 * * *'
-
   # 手动触发
   workflow_dispatch:
     inputs:
@@ -34,6 +30,16 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+          cache: 'pip'
+        # 安装 build.ps1 中 Markdown → HTML 转换依赖的 markdown 库
+        # build.ps1 内部也有 fallback（检测不到时会自动 pip install），这里显式声明避免每次 CI 走 fallback
+      - name: Install Python dependencies
+        run: py -3 -m pip install markdown
+
       - name: Build & Publish
         run: |
           pwsh -File ./build.ps1 -Configuration Release -Clean
@@ -48,20 +54,26 @@ jobs:
           $commitHash = git rev-parse --short HEAD
           $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
           $buildTimeUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
-          $tag = "v$timestamp-$commitHash"
-          $name = "Release $tag"
 
-          # 如果是手动触发且用户提供了版本号
+          # 手动触发且用户提供了版本号 → 正式发布
           if ('${{ github.event_name }}' -eq 'workflow_dispatch' -and '${{ github.event.inputs.version }}') {
             $tag = '${{ github.event.inputs.version }}'
-            $name = "Release $tag (manual)"
+            $name = "Release $tag"
+            $prerelease = 'false'
+          } else {
+            # 自动触发 → nightly 构建（标记为 prerelease）
+            $tag = "nightly-$timestamp-$commitHash"
+            $name = "$tag"
+            $prerelease = 'true'
           }
 
           Write-Host "tag=$tag"
           Write-Host "name=$name"
+          Write-Host "prerelease=$prerelease"
           Write-Host "build_time_utc=$buildTimeUtc"
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "name=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "prerelease=$prerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "build_time_utc=$buildTimeUtc" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Create GitHub Release
@@ -78,4 +90,4 @@ jobs:
           files: |
             ./OpenSteamTool-plus-Release.zip
           draft: false
-          prerelease: false
+          prerelease: ${{ steps.meta.outputs.prerelease }}
