@@ -1,16 +1,11 @@
 name: Build & Release
 
 on:
-  # PR merge 到 main 分支后触发
-  push:
-    branches:
-      - main
-
-  # 手动触发
+  # 手动触发（正式发布）
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release 版本号（如 v1.0.0），留空则自动生成'
+        description: 'Release 版本号（如 v1.0.0），留空则自动生成 nightly tag'
         required: false
         default: ''
 
@@ -42,11 +37,25 @@ jobs:
 
       - name: Build & Publish
         run: |
-          pwsh -File ./build.ps1 -Configuration Release -Clean
+          $ver = '${{ github.event.inputs.version }}'
+          if ($ver) {
+            pwsh -File ./build.ps1 -Configuration Release -Clean -Version $ver
+          } else {
+            pwsh -File ./build.ps1 -Configuration Release -Clean
+          }
 
       - name: Create zip package
+        id: zip
         run: |
-          Compress-Archive -Path ./publish/* -DestinationPath ./OpenSteamTool-plus-Release.zip -Force
+          $ver = '${{ github.event.inputs.version }}'
+          if ($ver) {
+            $zipName = "OpenSteamTool-plus-$ver.zip"
+          } else {
+            $zipName = 'OpenSteamTool-plus-Release.zip'
+          }
+          Compress-Archive -Path ./publish/* -DestinationPath "./$zipName" -Force
+          Write-Host "zip_name=$zipName"
+          "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Generate release metadata
         id: meta
@@ -55,13 +64,18 @@ jobs:
           $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
           $buildTimeUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
 
-          # 手动触发且用户提供了版本号 → 正式发布
+          # 手动触发且用户提供了版本号
           if ('${{ github.event_name }}' -eq 'workflow_dispatch' -and '${{ github.event.inputs.version }}') {
             $tag = '${{ github.event.inputs.version }}'
             $name = "Release $tag"
-            $prerelease = 'false'
+            # 版本号带 - 后缀（如 -beta, -rc, -preview）视为预发布
+            if ($tag -match '-\w+$') {
+              $prerelease = 'true'
+            } else {
+              $prerelease = 'false'
+            }
           } else {
-            # 自动触发 → nightly 构建（标记为 prerelease）
+            # 手动触发未填版本号 / 自动触发 → nightly 构建（标记为 prerelease）
             $tag = "nightly-$timestamp-$commitHash"
             $name = "$tag"
             $prerelease = 'true'
@@ -88,6 +102,6 @@ jobs:
             - **Commit**: ${{ github.sha }}
             - **构建时间 (UTC)**: ${{ steps.meta.outputs.build_time_utc }}
           files: |
-            ./OpenSteamTool-plus-Release.zip
+            ./${{ steps.zip.outputs.zip_name }}
           draft: false
           prerelease: ${{ steps.meta.outputs.prerelease }}

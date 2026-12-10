@@ -1,0 +1,47 @@
+name: Build Check
+
+on:
+  # 任意分支 push 都触发（包含 main 和 PR 合并）
+  push:
+  # PR 时触发
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-check:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: py -3 -m pip install markdown
+
+      - name: Build & Publish
+        run: |
+          pwsh -File ./build.ps1 -Configuration Release -Clean
+
+      - name: Create zip package
+        run: |
+          Compress-Archive -Path ./publish/* -DestinationPath ./OpenSteamTool-plus-BuildCheck.zip -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenSteamTool-plus-${{ github.run_number }}
+          path: ./OpenSteamTool-plus-BuildCheck.zip
+          retention-days: 7

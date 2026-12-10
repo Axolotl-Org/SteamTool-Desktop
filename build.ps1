@@ -14,7 +14,13 @@ param(
     [switch]$FrameworkDependent,
 
     # -NoSingleFile: 不打单文件
-    [switch]$NoSingleFile
+    [switch]$NoSingleFile,
+
+    # -Version: 版本号（如 v1.0.0），用于给 exe 命名并写入程序集版本
+    # 格式: 可选的 v 前缀 + 数字.数字.数字 + 可选的 -preRelease 后缀
+    [ValidatePattern('^v?\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$',
+        ErrorMessage = '版本号格式无效，应为 v1.0.0 或 1.0.0 形式，可带 -beta 等后缀')]
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,6 +100,17 @@ Write-Host "==> Build ($Configuration)..." -ForegroundColor Cyan
 dotnet build $ProjectFile -c $Configuration --nologo
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+# ── 版本相关设置 ──────────────────────────────────────────────
+$assemblyName = 'OpenSteamTool.Injector'
+$assemblyVersion = $null
+
+if ($Version) {
+    # 去掉 v 前缀用于程序集版本号（MSBuild 的 Version 属性不接受 v 前缀）
+    $assemblyVersion = $Version -replace '^v', ''
+    $assemblyName = "OpenSteamTool.Injector-$Version"
+    Write-Host "==> 版本注入: $Version (程序集: $assemblyVersion, 输出: $assemblyName.exe)" -ForegroundColor Cyan
+}
+
 # ── 5. Publish ──────────────────────────────────────────────────
 if (-not $NoPublish) {
     Write-Host "==> Publish ($Configuration)..." -ForegroundColor Cyan
@@ -102,8 +119,13 @@ if (-not $NoPublish) {
         'publish', $ProjectFile,
         '-c', $Configuration,
         '-o', $PublishDir,
-        '--nologo'
+        '--nologo',
+        "-p:AssemblyName=$assemblyName"
     )
+
+    if ($assemblyVersion) {
+        $publishArgs += "-p:Version=$assemblyVersion"
+    }
 
     if (-not $NoSingleFile) {
         $publishArgs += '-p:PublishSingleFile=true'
@@ -130,7 +152,7 @@ if (-not $NoPublish) {
     Write-Host ''
     Write-Host '==> 发布完成' -ForegroundColor Green
 
-    $exe = Join-Path $PublishDir 'OpenSteamTool.Injector.exe'
+    $exe = Join-Path $PublishDir "$assemblyName.exe"
     if (Test-Path $exe) {
         $sizeMB = [math]::Round((Get-Item $exe).Length / 1MB, 2)
         Write-Host "    输出: $exe" -ForegroundColor Green
