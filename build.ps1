@@ -22,6 +22,9 @@ $ErrorActionPreference = 'Stop'
 $ProjectDir   = Join-Path $PSScriptRoot 'OpenSteamTool.Injector'
 $ProjectFile  = Join-Path $ProjectDir 'OpenSteamTool.Injector.csproj'
 $PublishDir   = Join-Path $PSScriptRoot 'publish'
+$ConvertScript = Join-Path $PSScriptRoot 'convert_md.py'
+$InfoMd       = Join-Path $ProjectDir 'Resources\info.md'
+$InfoHtml     = Join-Path $ProjectDir 'Resources\info.html'
 
 if (-not (Test-Path $ProjectFile)) {
     Write-Error "项目文件不存在: $ProjectFile"
@@ -38,23 +41,60 @@ try {
     exit 1
 }
 
-# ── 1. Clean ─────────────────────────────────────────────────────
+# ── 1. Markdown → HTML ──────────────────────────────────────────
+# 仅在 info.md 比 info.html 新时转换
+$needConvert = $false
+if (-not (Test-Path $InfoHtml)) {
+    $needConvert = $true
+} elseif ((Get-Item $InfoMd).LastWriteTime -gt (Get-Item $InfoHtml).LastWriteTime) {
+    $needConvert = $true
+}
+
+if ($needConvert) {
+    Write-Host '==> Markdown → HTML...' -ForegroundColor Cyan
+
+    # 检查 Python
+    try {
+        $null = py -3 --version 2>&1
+    } catch {
+        Write-Error '未找到 Python 3，请先安装 Python 3 并执行: pip install markdown'
+        exit 1
+    }
+
+    # 检查 markdown 库
+    try {
+        $null = py -3 -c 'import markdown' 2>&1
+    } catch {
+        Write-Host '    首次运行，安装 markdown 库...' -ForegroundColor DarkGray
+        py -3 -m pip install markdown --quiet
+    }
+
+    py -3 $ConvertScript $InfoMd $InfoHtml
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error 'Markdown 转换失败'
+        exit $LASTEXITCODE
+    }
+} else {
+    Write-Host '==> Markdown 未修改，跳过转换' -ForegroundColor DarkGray
+}
+
+# ── 2. Clean ─────────────────────────────────────────────────────
 if ($Clean) {
     Write-Host '==> Clean bin/obj...' -ForegroundColor Cyan
     dotnet clean $ProjectFile -c $Configuration --nologo
 }
 
-# ── 2. Restore ──────────────────────────────────────────────────
+# ── 3. Restore ──────────────────────────────────────────────────
 Write-Host '==> Restore...' -ForegroundColor Cyan
 dotnet restore $ProjectFile --nologo
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# ── 3. Build ────────────────────────────────────────────────────
+# ── 4. Build ────────────────────────────────────────────────────
 Write-Host "==> Build ($Configuration)..." -ForegroundColor Cyan
 dotnet build $ProjectFile -c $Configuration --nologo
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# ── 4. Publish ──────────────────────────────────────────────────
+# ── 5. Publish ──────────────────────────────────────────────────
 if (-not $NoPublish) {
     Write-Host "==> Publish ($Configuration)..." -ForegroundColor Cyan
 

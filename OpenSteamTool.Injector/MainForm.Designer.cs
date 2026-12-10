@@ -18,6 +18,8 @@ partial class MainForm
         tabInject = new TabPage();
         tabLua = new TabPage();
         tabSearch = new TabPage();
+        tabInfo = new TabPage();
+        txtInfo = new WebBrowser();
         statusStrip = new StatusStrip();
         statusLabel = new ToolStripStatusLabel();
 
@@ -100,6 +102,7 @@ partial class MainForm
         tabInject.SuspendLayout();
         tabLua.SuspendLayout();
         tabSearch.SuspendLayout();
+        tabInfo.SuspendLayout();
         grpDllStatus.SuspendLayout();
         grpResult.SuspendLayout();
         grpControlSteam.SuspendLayout();
@@ -115,6 +118,7 @@ partial class MainForm
         tabControl.Controls.Add(tabInject);
         tabControl.Controls.Add(tabLua);
         tabControl.Controls.Add(tabSearch);
+        tabControl.Controls.Add(tabInfo);
         tabControl.Dock = DockStyle.Fill;
         tabControl.Location = new Point(0, 0);
         tabControl.Name = "tabControl";
@@ -188,6 +192,24 @@ partial class MainForm
         tabSearch.Size = new Size(712, 490);
         tabSearch.TabIndex = 3;
         tabSearch.UseVisualStyleBackColor = true;
+
+        // tabInfo
+        tabInfo.Text = "下载 & 信息";
+        tabInfo.Controls.Add(txtInfo);
+        tabInfo.Padding = new Padding(10);
+        tabInfo.Location = new Point(4, 26);
+        tabInfo.Name = "tabInfo";
+        tabInfo.Size = new Size(712, 490);
+        tabInfo.TabIndex = 4;
+        tabInfo.UseVisualStyleBackColor = true;
+
+        // txtInfo
+        txtInfo.Dock = DockStyle.Fill;
+        txtInfo.Location = new Point(10, 10);
+        txtInfo.MinimumSize = new Size(20, 20);
+        txtInfo.Name = "txtInfo";
+        txtInfo.Size = new Size(692, 470);
+        txtInfo.TabIndex = 0;
 
         // statusStrip
         statusStrip.Items.Add(statusLabel);
@@ -788,6 +810,7 @@ partial class MainForm
         tabLua.PerformLayout();
         tabSearch.ResumeLayout(false);
         tabSearch.PerformLayout();
+        tabInfo.ResumeLayout(false);
         grpDllStatus.ResumeLayout(false);
         grpDllStatus.PerformLayout();
         grpResult.ResumeLayout(false);
@@ -813,6 +836,8 @@ partial class MainForm
     private TabPage tabInject;
     private TabPage tabLua;
     private TabPage tabSearch;
+    private TabPage tabInfo;
+    private WebBrowser txtInfo;
     private StatusStrip statusStrip;
     private ToolStripStatusLabel statusLabel;
 

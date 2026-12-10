@@ -20,4 +20,8 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
+  <ItemGroup Condition="Exists('Resources\info.html')">
+    <EmbeddedResource Include="Resources\info.html" />
+  </ItemGroup>
+
 </Project>

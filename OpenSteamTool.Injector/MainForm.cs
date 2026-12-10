@@ -133,8 +133,55 @@ public partial class MainForm : Form
         // 初始化 ZIP 路径（优先使用上次 ZIP，否则找默认包）
         TrySetDefaultZipPath();
 
+        // 加载嵌入的 HTML 信息页（由 Python 在构建时从 Markdown 转换）
+        LoadInfoHtml();
+
         // 刷新所有状态
         RefreshAllStatus();
+    }
+
+    /// <summary>
+    /// 从嵌入资源加载 info.html（由 Python 在构建时从 Markdown 转换）
+    /// </summary>
+    private void LoadInfoHtml()
+    {
+        // 拦截所有外部链接，用系统默认浏览器打开，避免在控件内导航
+        txtInfo.Navigating += (s, e) =>
+        {
+            var url = e.Url;
+            if (url == null) return;
+            // 只拦截外部协议，跳过 about:blank 等内部导航
+            if (url.Scheme is "http" or "https" or "mailto" or "ftp")
+            {
+                e.Cancel = true;
+                try
+                {
+                    Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
+                }
+                catch { }
+            }
+        };
+
+        try
+        {
+            var assembly = typeof(MainForm).Assembly;
+            var resourceName = "OpenSteamTool.Injector.Resources.info.html";
+
+            using var stream = assembly.GetManifestResourceStream(resourceName);
+            if (stream != null)
+            {
+                using var reader = new StreamReader(stream);
+                txtInfo.DocumentText = reader.ReadToEnd();
+            }
+            else
+            {
+                txtInfo.DocumentText = "<html><body><p>(未找到嵌入的信息资源)</p></body></html>";
+            }
+        }
+        catch (Exception ex)
+        {
+            txtInfo.DocumentText = $"<html><body><p>(加载信息失败: {ex.Message})</p></body></html>";
+        }
     }
 
     #region 工具方法
