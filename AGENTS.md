@@ -4,9 +4,9 @@
 
 ## 项目概况
 
-- **技术栈**: .NET 10 / WinForms（Windows-only），单项目，零外部 NuGet 依赖
+- **技术栈**: .NET 10 / WinForms（Windows-only），单项目；运行时零外部 NuGet 依赖，仅 `Microsoft.SourceLink.*` 构建时工具类依赖
 - **分层**: `MainForm`（UI 编排）+ `Services/`（业务逻辑，每类单一职责）
-- **构建**: `build.ps1` 一键脚本；手动用 `dotnet build -p:EnableSourceLink=false`（SourceLink 在非干净 Git 环境下会报错）
+- **构建**: `build.ps1` 一键脚本；手动用 `dotnet build`
 - **嵌入资源**: `Resources/info.md` → Python `convert_md.py` → `info.html`，作为嵌入资源打包
 
 ## 代码约束

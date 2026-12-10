@@ -24,4 +24,13 @@
     <EmbeddedResource Include="Resources\info.html" />
   </ItemGroup>
 
+  <!-- SourceLink SDK 内置版本 (10.0.15) 仅支持 SHA1 commit hash，
+       当前仓库用 extensions.objectformat=sha256 产生 64 字符 hash，
+       需显式引用更高版本的包来覆盖 SDK 内置版本，使其支持 SHA256。 -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.Common" Version="11.0.101" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
+    <PackageReference Include="Microsoft.Build.Tasks.Git" Version="11.0.101" />
+  </ItemGroup>
+
 </Project>
