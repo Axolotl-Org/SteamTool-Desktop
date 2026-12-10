@@ -28,6 +28,16 @@ public partial class MainForm : Form
     private bool _suppressLuaDirSync;
 
     /// <summary>
+    /// 上次部署的 ZIP 包路径
+    /// </summary>
+    private string? _lastZipPath;
+
+    /// <summary>
+    /// 上次部署的 ZIP 包中包含的 DLL 列表
+    /// </summary>
+    private List<string> _lastDllNames = [];
+
+    /// <summary>
     /// 获取当前生效的 Lua 脚本目录
     /// </summary>
     private string GetCurrentLuaDir()
@@ -42,12 +52,22 @@ public partial class MainForm : Form
     /// <summary>
     /// 配置文件路径
     /// </summary>
-    private static string GetConfigPath() => Path.Combine(AppContext.BaseDirectory, "config.json");
+    private static string GetConfigPath() => Path.Combine(AppContext.BaseDirectory, "st-desktop.json");
 
     /// <summary>
-    /// 从配置文件加载自定义 Lua 目录
+    /// 配置数据结构
     /// </summary>
-    private void LoadCustomLuaDir()
+    private class AppConfig
+    {
+        public string? CustomLuaDir { get; set; }
+        public string? LastZipPath { get; set; }
+        public List<string>? LastDllNames { get; set; }
+    }
+
+    /// <summary>
+    /// 从配置文件加载所有设置
+    /// </summary>
+    private void LoadConfig()
     {
         var path = GetConfigPath();
         if (!File.Exists(path)) return;
@@ -55,13 +75,20 @@ public partial class MainForm : Form
         try
         {
             var json = File.ReadAllText(path);
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("CustomLuaDir", out var dirProp))
-            {
-                var dir = dirProp.GetString();
-                if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
-                    _customLuaDir = dir;
-            }
+            var config = JsonSerializer.Deserialize<AppConfig>(json);
+            if (config == null) return;
+
+            // Lua 目录
+            if (!string.IsNullOrEmpty(config.CustomLuaDir) && Directory.Exists(config.CustomLuaDir))
+                _customLuaDir = config.CustomLuaDir;
+
+            // 上次 ZIP
+            if (!string.IsNullOrEmpty(config.LastZipPath))
+                _lastZipPath = config.LastZipPath;
+
+            // 上次 DLL 列表
+            if (config.LastDllNames != null && config.LastDllNames.Count > 0)
+                _lastDllNames = config.LastDllNames;
         }
         catch
         {
@@ -70,17 +97,19 @@ public partial class MainForm : Form
     }
 
     /// <summary>
-    /// 保存自定义 Lua 目录到配置文件
+    /// 保存所有配置到文件
     /// </summary>
-    private void SaveCustomLuaDir()
+    private void SaveConfig()
     {
         try
         {
-            var config = new Dictionary<string, string?>
+            var config = new AppConfig
             {
-                ["CustomLuaDir"] = _customLuaDir
+                CustomLuaDir = _customLuaDir,
+                LastZipPath = _lastZipPath,
+                LastDllNames = _lastDllNames.Count > 0 ? _lastDllNames : null,
             };
-            File.WriteAllText(GetConfigPath(), JsonSerializer.Serialize(config));
+            File.WriteAllText(GetConfigPath(), JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch
         {
@@ -98,10 +127,10 @@ public partial class MainForm : Form
         // 自动检测 Steam
         DetectAndSetSteamPath();
 
-        // 加载用户自定义 Lua 目录配置
-        LoadCustomLuaDir();
+        // 加载所有配置（Lua 目录 + 上次 ZIP 信息）
+        LoadConfig();
 
-        // 初始化 ZIP 路径为项目内默认的包（如果存在）
+        // 初始化 ZIP 路径（优先使用上次 ZIP，否则找默认包）
         TrySetDefaultZipPath();
 
         // 刷新所有状态
@@ -280,6 +309,13 @@ public partial class MainForm : Form
 
     private void TrySetDefaultZipPath()
     {
+        // 优先使用上次成功部署的 ZIP
+        if (!string.IsNullOrEmpty(_lastZipPath) && File.Exists(_lastZipPath))
+        {
+            txtZipPath.Text = _lastZipPath;
+            return;
+        }
+
         // 尝试找默认的 ZIP
         string[] candidates =
         [
@@ -367,22 +403,65 @@ public partial class MainForm : Form
     {
         if (string.IsNullOrEmpty(_steamPath))
         {
-            lblOpenSteamToolStatus.Text = "OpenSteamTool.dll → 根目录 / bin/: 未知";
-            lblDwmapiStatus.Text = "dwmapi.dll → 根目录 / bin/: 未知";
-            lblWinmmStatus.Text = "winmm.dll → 根目录 / bin/: 未知";
+            // 显示占位（根据上次 ZIP 的 DLL 列表动态生成）
+            var names = _lastDllNames.Count > 0 ? _lastDllNames : ["OpenSteamTool.dll", "dwmapi.dll", "winmm.dll"];
+            UpdateDllStatusLabels(names, null);
             return;
         }
 
-        var status = DllInjector.CheckDeploymentStatus(_steamPath);
+        // 有上次 DLL 列表就用，否则尝试从当前 ZIP 提取，最后兜底用默认
+        IEnumerable<string>? dllNames = null;
+        if (_lastDllNames.Count > 0)
+        {
+            dllNames = _lastDllNames;
+        }
+        else if (!string.IsNullOrEmpty(txtZipPath.Text) && File.Exists(txtZipPath.Text))
+        {
+            var extracted = DllInjector.ExtractDllNamesFromZip(txtZipPath.Text);
+            if (extracted.Count > 0) dllNames = extracted;
+        }
 
-        lblOpenSteamToolStatus.Text = FormatStatus("OpenSteamTool.dll", status.GetValueOrDefault("OpenSteamTool.dll"));
-        lblOpenSteamToolStatus.ForeColor = PickColor(status.GetValueOrDefault("OpenSteamTool.dll"));
+        var status = DllInjector.CheckDeploymentStatus(_steamPath, dllNames);
+        UpdateDllStatusLabels(status.Keys.ToList(), status);
+    }
 
-        lblDwmapiStatus.Text = FormatStatus("dwmapi.dll", status.GetValueOrDefault("dwmapi.dll"));
-        lblDwmapiStatus.ForeColor = PickColor(status.GetValueOrDefault("dwmapi.dll"));
+    /// <summary>
+    /// 根据状态字典更新概览页的 DLL 状态标签
+    /// </summary>
+    private void UpdateDllStatusLabels(List<string> names, Dictionary<string, (bool Root, bool Bin)>? status)
+    {
+        // 获取需要更新的标签
+        var allLabels = new (Label Label, string FallbackText)[]
+        {
+            (lblOpenSteamToolStatus, "OpenSteamTool.dll → 根目录: 未知"),
+            (lblDwmapiStatus, "dwmapi.dll → 根目录 / bin/: 未知"),
+            (lblWinmmStatus, "winmm.dll → 根目录 / bin/: 未知"),
+        };
 
-        lblWinmmStatus.Text = FormatStatus("winmm.dll", status.GetValueOrDefault("winmm.dll"));
-        lblWinmmStatus.ForeColor = PickColor(status.GetValueOrDefault("winmm.dll"));
+        for (int i = 0; i < allLabels.Length; i++)
+        {
+            var (label, fallback) = allLabels[i];
+            if (i < names.Count)
+            {
+                var name = names[i];
+                if (status != null && status.TryGetValue(name, out var s))
+                {
+                    label.Text = FormatStatus(name, s);
+                    label.ForeColor = PickColor(s);
+                }
+                else
+                {
+                    label.Text = $"{name} → 未检测";
+                    label.ForeColor = Color.Orange;
+                }
+            }
+            else
+            {
+                // 多余的标签隐藏
+                label.Text = "";
+                label.ForeColor = Color.Gray;
+            }
+        }
     }
 
     /// <summary>
@@ -472,6 +551,11 @@ public partial class MainForm : Form
         foreach (var e2 in result.Errors) Log($"✗ 错误: {e2}");
 
         Log($"--- {result.Summary} ---");
+
+        // 记录这次使用的 ZIP 和 DLL 列表到配置（便于下次启动时正确显示状态）
+        _lastZipPath = zipPath;
+        _lastDllNames = DllInjector.ExtractDllNamesFromZip(zipPath);
+        SaveConfig();
 
         if (result.Success)
         {
@@ -810,6 +894,7 @@ public partial class MainForm : Form
         {
             // 空 → 恢复默认 Steam 路径
             _customLuaDir = null;
+            SaveConfig();
             SetStatus("已恢复默认 Lua 目录（Steam/config/lua）");
             RefreshLuaDisplay();
             return true;
@@ -841,6 +926,7 @@ public partial class MainForm : Form
         }
 
         _customLuaDir = path;
+        SaveConfig();
         SetStatus($"Lua 目录已设置: {path}");
         RefreshLuaDisplay();
         return true;

@@ -179,9 +179,9 @@ public static class DllInjector
     }
 
     /// <summary>
-    /// 已知的 OpenSteamTool DLL 名称（用于状态显示）
+    /// 默认的 OpenSteamTool DLL 名称（用于首次运行或无法获取 ZIP 信息时的兜底显示）
     /// </summary>
-    private static readonly string[] KnownDllNames =
+    private static readonly string[] DefaultDllNames =
     [
         "OpenSteamTool.dll",
         "dwmapi.dll",
@@ -189,16 +189,48 @@ public static class DllInjector
     ];
 
     /// <summary>
-    /// 检查已知 OpenSteamTool DLL 的部署状态
+    /// 从 ZIP 包中提取所有 .dll 文件名（去重）
+    /// </summary>
+    public static List<string> ExtractDllNamesFromZip(string zipPath)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (!File.Exists(zipPath))
+            return names.ToList();
+
+        try
+        {
+            using var zip = ZipFile.OpenRead(zipPath);
+            foreach (var entry in zip.Entries)
+            {
+                var ext = Path.GetExtension(entry.FullName);
+                if (string.Equals(ext, ".dll", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(entry.Name))
+                {
+                    names.Add(Path.GetFileName(entry.FullName));
+                }
+            }
+        }
+        catch
+        {
+            // 读取失败时静默忽略
+        }
+
+        return names.ToList();
+    }
+
+    /// <summary>
+    /// 检查指定 DLL 列表的部署状态
     /// 对每个 DLL 同时检查 Steam 根目录和 bin/ 目录
     /// </summary>
-    public static Dictionary<string, (bool Root, bool Bin)> CheckDeploymentStatus(string steamPath)
+    public static Dictionary<string, (bool Root, bool Bin)> CheckDeploymentStatus(string steamPath, IEnumerable<string>? dllNames = null)
     {
         var result = new Dictionary<string, (bool, bool)>(StringComparer.OrdinalIgnoreCase);
         var rootDir = steamPath;
         var binDir = Path.Combine(steamPath, "bin");
 
-        foreach (var name in KnownDllNames)
+        var names = dllNames?.ToList() ?? DefaultDllNames.ToList();
+
+        foreach (var name in names)
         {
             var rootFile = Path.Combine(rootDir, name);
             var binFile = Path.Combine(binDir, name);
