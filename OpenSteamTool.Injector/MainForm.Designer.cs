@@ -24,6 +24,8 @@ partial class MainForm
         statusLabel = new ToolStripStatusLabel();
 
         // === 概览页 ===
+        lblLang = new Label();
+        cmbLang = new ComboBox();
         lblSteamStatus = new Label();
         lblSteamStatusValue = new Label();
         lblSteamPath = new Label();
@@ -128,7 +130,8 @@ partial class MainForm
         tabControl.TabIndex = 0;
 
         // tabOverview
-        tabOverview.Text = "概览";
+        tabOverview.Controls.Add(cmbLang);
+        tabOverview.Controls.Add(lblLang);
         tabOverview.Controls.Add(grpDllStatus);
         tabOverview.Controls.Add(btnRefreshStatus);
         tabOverview.Controls.Add(btnApplySteamPath);
@@ -145,7 +148,6 @@ partial class MainForm
         tabOverview.UseVisualStyleBackColor = true;
 
         // tabInject
-        tabInject.Text = "DLL 注入";
         tabInject.Controls.Add(btnHelp);
         tabInject.Controls.Add(grpControlSteam);
         tabInject.Controls.Add(grpResult);
@@ -162,7 +164,6 @@ partial class MainForm
         tabInject.UseVisualStyleBackColor = true;
 
         // tabLua
-        tabLua.Text = "Lua 脚本";
         tabLua.Controls.Add(grpScriptContent);
         tabLua.Controls.Add(grpQuickAdd);
         tabLua.Controls.Add(grpScripts);
@@ -178,7 +179,6 @@ partial class MainForm
         tabLua.UseVisualStyleBackColor = true;
 
         // tabSearch
-        tabSearch.Text = "游戏搜索";
         tabSearch.Controls.Add(grpSearchResults);
         tabSearch.Controls.Add(chkAddExisting);
         tabSearch.Controls.Add(btnSearchGame);
@@ -196,7 +196,6 @@ partial class MainForm
         tabSearch.UseVisualStyleBackColor = true;
 
         // tabInfo
-        tabInfo.Text = "下载 & 信息";
         tabInfo.Controls.Add(txtInfo);
         tabInfo.Padding = new Padding(10);
         tabInfo.Location = new Point(4, 26);
@@ -223,9 +222,25 @@ partial class MainForm
         // statusLabel
         statusLabel.Name = "statusLabel";
         statusLabel.Size = new Size(32, 17);
-        statusLabel.Text = "就绪";
 
         // === 概览页控件布局 ===
+
+        // lblLang
+        lblLang.AutoSize = true;
+        lblLang.Location = new Point(560, 20);
+        lblLang.Name = "lblLang";
+        lblLang.Size = new Size(40, 19);
+        lblLang.TabIndex = 10;
+
+        // cmbLang
+        cmbLang.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbLang.FormattingEnabled = true;
+        cmbLang.Items.AddRange(new object[] { "中文", "English" });
+        cmbLang.Location = new Point(605, 17);
+        cmbLang.Name = "cmbLang";
+        cmbLang.Size = new Size(90, 27);
+        cmbLang.TabIndex = 11;
+        cmbLang.SelectedIndexChanged += CmbLang_SelectedIndexChanged;
 
         // lblSteamStatus
         lblSteamStatus.AutoSize = true;
@@ -233,7 +248,6 @@ partial class MainForm
         lblSteamStatus.Name = "lblSteamStatus";
         lblSteamStatus.Size = new Size(68, 19);
         lblSteamStatus.TabIndex = 0;
-        lblSteamStatus.Text = "Steam 状态:";
 
         // lblSteamStatusValue
         lblSteamStatusValue.AutoSize = true;
@@ -242,7 +256,6 @@ partial class MainForm
         lblSteamStatusValue.Name = "lblSteamStatusValue";
         lblSteamStatusValue.Size = new Size(48, 19);
         lblSteamStatusValue.TabIndex = 1;
-        lblSteamStatusValue.Text = "未检测";
 
         // lblSteamPath
         lblSteamPath.AutoSize = true;
@@ -250,30 +263,27 @@ partial class MainForm
         lblSteamPath.Name = "lblSteamPath";
         lblSteamPath.Size = new Size(68, 19);
         lblSteamPath.TabIndex = 2;
-        lblSteamPath.Text = "安装路径:";
 
         // txtSteamPath
         txtSteamPath.Location = new Point(85, 52);
         txtSteamPath.Name = "txtSteamPath";
         txtSteamPath.ReadOnly = true;
-        txtSteamPath.Size = new Size(480, 25);
+        txtSteamPath.Size = new Size(460, 25);
         txtSteamPath.TabIndex = 3;
 
         // btnBrowseSteam
-        btnBrowseSteam.Location = new Point(575, 51);
+        btnBrowseSteam.Location = new Point(555, 51);
         btnBrowseSteam.Name = "btnBrowseSteam";
         btnBrowseSteam.Size = new Size(60, 27);
         btnBrowseSteam.TabIndex = 4;
-        btnBrowseSteam.Text = "浏览...";
         btnBrowseSteam.UseVisualStyleBackColor = true;
         btnBrowseSteam.Click += BtnBrowseSteam_Click;
 
         // btnApplySteamPath
-        btnApplySteamPath.Location = new Point(641, 51);
+        btnApplySteamPath.Location = new Point(621, 51);
         btnApplySteamPath.Name = "btnApplySteamPath";
         btnApplySteamPath.Size = new Size(60, 27);
         btnApplySteamPath.TabIndex = 5;
-        btnApplySteamPath.Text = "应用";
         btnApplySteamPath.UseVisualStyleBackColor = true;
         btnApplySteamPath.Click += BtnApplySteamPath_Click;
 
@@ -286,7 +296,6 @@ partial class MainForm
         grpDllStatus.Size = new Size(685, 140);
         grpDllStatus.TabIndex = 6;
         grpDllStatus.TabStop = false;
-        grpDllStatus.Text = "DLL 部署状态";
 
         // lblOpenSteamToolStatus
         lblOpenSteamToolStatus.AutoSize = true;
@@ -295,7 +304,6 @@ partial class MainForm
         lblOpenSteamToolStatus.Name = "lblOpenSteamToolStatus";
         lblOpenSteamToolStatus.Size = new Size(300, 19);
         lblOpenSteamToolStatus.TabIndex = 0;
-        lblOpenSteamToolStatus.Text = "OpenSteamTool.dll → 根目录: 未知";
 
         // lblDwmapiStatus
         lblDwmapiStatus.AutoSize = true;
@@ -304,7 +312,6 @@ partial class MainForm
         lblDwmapiStatus.Name = "lblDwmapiStatus";
         lblDwmapiStatus.Size = new Size(200, 19);
         lblDwmapiStatus.TabIndex = 1;
-        lblDwmapiStatus.Text = "dwmapi.dll → bin/: 未知";
 
         // lblWinmmStatus
         lblWinmmStatus.AutoSize = true;
@@ -313,14 +320,12 @@ partial class MainForm
         lblWinmmStatus.Name = "lblWinmmStatus";
         lblWinmmStatus.Size = new Size(180, 19);
         lblWinmmStatus.TabIndex = 2;
-        lblWinmmStatus.Text = "winmm.dll → bin/: 未知";
 
         // btnRefreshStatus
         btnRefreshStatus.Location = new Point(15, 245);
         btnRefreshStatus.Name = "btnRefreshStatus";
         btnRefreshStatus.Size = new Size(120, 32);
         btnRefreshStatus.TabIndex = 7;
-        btnRefreshStatus.Text = "刷新状态";
         btnRefreshStatus.UseVisualStyleBackColor = true;
         btnRefreshStatus.Click += BtnRefreshStatus_Click;
 
@@ -332,7 +337,6 @@ partial class MainForm
         lblZipPath.Name = "lblZipPath";
         lblZipPath.Size = new Size(56, 19);
         lblZipPath.TabIndex = 0;
-        lblZipPath.Text = "ZIP 包:";
 
         // txtZipPath
         txtZipPath.Location = new Point(80, 17);
@@ -345,7 +349,6 @@ partial class MainForm
         btnBrowseZip.Name = "btnBrowseZip";
         btnBrowseZip.Size = new Size(60, 27);
         btnBrowseZip.TabIndex = 2;
-        btnBrowseZip.Text = "浏览...";
         btnBrowseZip.UseVisualStyleBackColor = true;
         btnBrowseZip.Click += BtnBrowseZip_Click;
 
@@ -357,7 +360,6 @@ partial class MainForm
         chkForceOverwrite.Name = "chkForceOverwrite";
         chkForceOverwrite.Size = new Size(160, 23);
         chkForceOverwrite.TabIndex = 3;
-        chkForceOverwrite.Text = "强制覆盖已有文件";
         chkForceOverwrite.UseVisualStyleBackColor = true;
 
         // btnDeploy
@@ -365,7 +367,6 @@ partial class MainForm
         btnDeploy.Name = "btnDeploy";
         btnDeploy.Size = new Size(160, 40);
         btnDeploy.TabIndex = 4;
-        btnDeploy.Text = "🚀 部署 DLL";
         btnDeploy.UseVisualStyleBackColor = true;
         btnDeploy.Click += BtnDeploy_Click;
 
@@ -376,7 +377,6 @@ partial class MainForm
         grpResult.Size = new Size(685, 200);
         grpResult.TabIndex = 5;
         grpResult.TabStop = false;
-        grpResult.Text = "部署日志";
 
         // txtDeployLog
         txtDeployLog.BackColor = Color.Black;
@@ -401,7 +401,6 @@ partial class MainForm
         grpControlSteam.Size = new Size(685, 90);
         grpControlSteam.TabIndex = 6;
         grpControlSteam.TabStop = false;
-        grpControlSteam.Text = "Steam 控制 & 注入检测";
 
         // lblSteamRunning
         lblSteamRunning.AutoSize = true;
@@ -409,7 +408,6 @@ partial class MainForm
         lblSteamRunning.Name = "lblSteamRunning";
         lblSteamRunning.Size = new Size(80, 19);
         lblSteamRunning.TabIndex = 0;
-        lblSteamRunning.Text = "Steam 进程:";
 
         // lblSteamRunningValue
         lblSteamRunningValue.AutoSize = true;
@@ -418,14 +416,12 @@ partial class MainForm
         lblSteamRunningValue.Name = "lblSteamRunningValue";
         lblSteamRunningValue.Size = new Size(48, 19);
         lblSteamRunningValue.TabIndex = 1;
-        lblSteamRunningValue.Text = "未运行";
 
         // btnStartSteam
         btnStartSteam.Location = new Point(200, 25);
         btnStartSteam.Name = "btnStartSteam";
         btnStartSteam.Size = new Size(100, 30);
         btnStartSteam.TabIndex = 2;
-        btnStartSteam.Text = "启动 Steam";
         btnStartSteam.UseVisualStyleBackColor = true;
         btnStartSteam.Click += BtnStartSteam_Click;
 
@@ -434,7 +430,6 @@ partial class MainForm
         btnStopSteam.Name = "btnStopSteam";
         btnStopSteam.Size = new Size(100, 30);
         btnStopSteam.TabIndex = 3;
-        btnStopSteam.Text = "停止 Steam";
         btnStopSteam.UseVisualStyleBackColor = true;
         btnStopSteam.Click += BtnStopSteam_Click;
 
@@ -443,7 +438,6 @@ partial class MainForm
         btnTestInject.Name = "btnTestInject";
         btnTestInject.Size = new Size(260, 30);
         btnTestInject.TabIndex = 4;
-        btnTestInject.Text = "🔄 停止并重启 Steam 以验证注入";
         btnTestInject.UseVisualStyleBackColor = true;
         btnTestInject.Click += BtnTestInject_Click;
 
@@ -452,7 +446,6 @@ partial class MainForm
         btnHelp.Name = "btnHelp";
         btnHelp.Size = new Size(140, 32);
         btnHelp.TabIndex = 7;
-        btnHelp.Text = "💬 需要帮助？";
         btnHelp.UseVisualStyleBackColor = true;
         btnHelp.Click += BtnHelp_Click;
 
@@ -464,7 +457,6 @@ partial class MainForm
         lblLuaDir.Name = "lblLuaDir";
         lblLuaDir.Size = new Size(80, 19);
         lblLuaDir.TabIndex = 0;
-        lblLuaDir.Text = "Lua 目录:";
 
         // txtLuaDir
         txtLuaDir.Location = new Point(100, 17);
@@ -478,7 +470,6 @@ partial class MainForm
         btnBrowseLuaDir.Name = "btnBrowseLuaDir";
         btnBrowseLuaDir.Size = new Size(60, 27);
         btnBrowseLuaDir.TabIndex = 2;
-        btnBrowseLuaDir.Text = "浏览...";
         btnBrowseLuaDir.UseVisualStyleBackColor = true;
         btnBrowseLuaDir.Click += BtnBrowseLuaDir_Click;
 
@@ -487,7 +478,6 @@ partial class MainForm
         btnApplyLuaDir.Name = "btnApplyLuaDir";
         btnApplyLuaDir.Size = new Size(88, 27);
         btnApplyLuaDir.TabIndex = 3;
-        btnApplyLuaDir.Text = "✓ 应用";
         btnApplyLuaDir.UseVisualStyleBackColor = true;
         btnApplyLuaDir.Click += BtnApplyLuaDir_Click;
 
@@ -496,7 +486,6 @@ partial class MainForm
         btnRefreshLua.Name = "btnRefreshLua";
         btnRefreshLua.Size = new Size(55, 24);
         btnRefreshLua.TabIndex = 2;
-        btnRefreshLua.Text = "刷新";
         btnRefreshLua.UseVisualStyleBackColor = true;
         btnRefreshLua.Click += BtnRefreshLua_Click;
 
@@ -505,7 +494,6 @@ partial class MainForm
         btnOpenLuaDir.Name = "btnOpenLuaDir";
         btnOpenLuaDir.Size = new Size(55, 24);
         btnOpenLuaDir.TabIndex = 3;
-        btnOpenLuaDir.Text = "打开";
         btnOpenLuaDir.UseVisualStyleBackColor = true;
         btnOpenLuaDir.Click += BtnOpenLuaDir_Click;
 
@@ -521,7 +509,6 @@ partial class MainForm
         grpScripts.Size = new Size(440, 270);
         grpScripts.TabIndex = 4;
         grpScripts.TabStop = false;
-        grpScripts.Text = "已安装脚本";
 
         // listScripts
         listScripts.Columns.AddRange(new[] { colFileName, colSize, colModified });
@@ -540,13 +527,10 @@ partial class MainForm
         listScripts.SelectedIndexChanged += ListScripts_SelectedIndexChanged;
 
         // colFileName
-        colFileName.Text = "文件名";
         colFileName.Width = 160;
         // colSize
-        colSize.Text = "大小";
         colSize.Width = 70;
         // colModified
-        colModified.Text = "修改时间";
         colModified.Width = 160;
 
         // btnImportLua
@@ -554,7 +538,6 @@ partial class MainForm
         btnImportLua.Name = "btnImportLua";
         btnImportLua.Size = new Size(120, 36);
         btnImportLua.TabIndex = 1;
-        btnImportLua.Text = "📥 导入脚本";
         btnImportLua.UseVisualStyleBackColor = true;
         btnImportLua.Click += BtnImportLua_Click;
 
@@ -563,7 +546,6 @@ partial class MainForm
         btnEditLua.Name = "btnEditLua";
         btnEditLua.Size = new Size(120, 36);
         btnEditLua.TabIndex = 2;
-        btnEditLua.Text = "✏️ 编辑";
         btnEditLua.UseVisualStyleBackColor = true;
         btnEditLua.Click += BtnEditLua_Click;
 
@@ -572,7 +554,6 @@ partial class MainForm
         btnDeleteLua.Name = "btnDeleteLua";
         btnDeleteLua.Size = new Size(120, 36);
         btnDeleteLua.TabIndex = 3;
-        btnDeleteLua.Text = "🗑️ 删除";
         btnDeleteLua.UseVisualStyleBackColor = true;
         btnDeleteLua.Click += BtnDeleteLua_Click;
 
@@ -589,7 +570,6 @@ partial class MainForm
         grpQuickAdd.Size = new Size(235, 270);
         grpQuickAdd.TabIndex = 5;
         grpQuickAdd.TabStop = false;
-        grpQuickAdd.Text = "快速创建脚本";
 
         // lblQuickAddAppId
         lblQuickAddAppId.AutoSize = true;
@@ -597,7 +577,6 @@ partial class MainForm
         lblQuickAddAppId.Name = "lblQuickAddAppId";
         lblQuickAddAppId.Size = new Size(54, 19);
         lblQuickAddAppId.TabIndex = 0;
-        lblQuickAddAppId.Text = "AppId:";
 
         // txtQuickAddAppId
         txtQuickAddAppId.Location = new Point(10, 53);
@@ -611,7 +590,6 @@ partial class MainForm
         lblQuickAddDepotKey.Name = "lblQuickAddDepotKey";
         lblQuickAddDepotKey.Size = new Size(73, 19);
         lblQuickAddDepotKey.TabIndex = 2;
-        lblQuickAddDepotKey.Text = "DepotKey:";
 
         // txtQuickAddDepotKey
         txtQuickAddDepotKey.Location = new Point(10, 106);
@@ -625,7 +603,6 @@ partial class MainForm
         lblQuickAddToken.Name = "lblQuickAddToken";
         lblQuickAddToken.Size = new Size(50, 19);
         lblQuickAddToken.TabIndex = 4;
-        lblQuickAddToken.Text = "Token:";
 
         // txtQuickAddToken
         txtQuickAddToken.Location = new Point(10, 159);
@@ -638,7 +615,6 @@ partial class MainForm
         btnQuickAddCreate.Name = "btnQuickAddCreate";
         btnQuickAddCreate.Size = new Size(215, 40);
         btnQuickAddCreate.TabIndex = 6;
-        btnQuickAddCreate.Text = "📝 创建脚本";
         btnQuickAddCreate.UseVisualStyleBackColor = true;
         btnQuickAddCreate.Click += BtnQuickAddCreate_Click;
 
@@ -649,7 +625,6 @@ partial class MainForm
         grpScriptContent.Size = new Size(685, 140);
         grpScriptContent.TabIndex = 6;
         grpScriptContent.TabStop = false;
-        grpScriptContent.Text = "脚本内容预览";
 
         // txtScriptContent
         txtScriptContent.BackColor = Color.White;
@@ -670,7 +645,6 @@ partial class MainForm
         lblSearchKeyword.Name = "lblSearchKeyword";
         lblSearchKeyword.Size = new Size(76, 19);
         lblSearchKeyword.TabIndex = 0;
-        lblSearchKeyword.Text = "搜索游戏:";
 
         // txtSearchKeyword
         txtSearchKeyword.Location = new Point(95, 17);
@@ -684,7 +658,6 @@ partial class MainForm
         btnSearchGame.Name = "btnSearchGame";
         btnSearchGame.Size = new Size(80, 27);
         btnSearchGame.TabIndex = 2;
-        btnSearchGame.Text = "🔍 搜索";
         btnSearchGame.UseVisualStyleBackColor = true;
         btnSearchGame.Click += BtnSearchGame_Click;
 
@@ -696,7 +669,6 @@ partial class MainForm
         chkAddExisting.Name = "chkAddExisting";
         chkAddExisting.Size = new Size(220, 23);
         chkAddExisting.TabIndex = 3;
-        chkAddExisting.Text = "允许覆盖已存在的 AppId 脚本";
         chkAddExisting.UseVisualStyleBackColor = true;
 
         // lblLuaDirSearch
@@ -705,7 +677,6 @@ partial class MainForm
         lblLuaDirSearch.Name = "lblLuaDirSearch";
         lblLuaDirSearch.Size = new Size(80, 19);
         lblLuaDirSearch.TabIndex = 4;
-        lblLuaDirSearch.Text = "Lua 目录:";
 
         // txtLuaDirSearch
         txtLuaDirSearch.Location = new Point(100, 81);
@@ -719,7 +690,6 @@ partial class MainForm
         btnBrowseLuaDirSearch.Name = "btnBrowseLuaDirSearch";
         btnBrowseLuaDirSearch.Size = new Size(60, 27);
         btnBrowseLuaDirSearch.TabIndex = 6;
-        btnBrowseLuaDirSearch.Text = "浏览...";
         btnBrowseLuaDirSearch.UseVisualStyleBackColor = true;
         btnBrowseLuaDirSearch.Click += BtnBrowseLuaDirSearch_Click;
 
@@ -728,7 +698,6 @@ partial class MainForm
         btnApplyLuaDirSearch.Name = "btnApplyLuaDirSearch";
         btnApplyLuaDirSearch.Size = new Size(60, 27);
         btnApplyLuaDirSearch.TabIndex = 7;
-        btnApplyLuaDirSearch.Text = "✓ 应用";
         btnApplyLuaDirSearch.UseVisualStyleBackColor = true;
         btnApplyLuaDirSearch.Click += BtnApplyLuaDirSearch_Click;
 
@@ -742,7 +711,6 @@ partial class MainForm
         grpSearchResults.Size = new Size(685, 358);
         grpSearchResults.TabIndex = 7;
         grpSearchResults.TabStop = false;
-        grpSearchResults.Text = "搜索结果";
 
         // listSearchResults
         listSearchResults.Columns.AddRange(new[] { colSearchName, colSearchAppId, colSearchPrice, colSearchDeveloper });
@@ -760,16 +728,12 @@ partial class MainForm
         listSearchResults.View = View.Details;
 
         // colSearchName
-        colSearchName.Text = "游戏名称";
         colSearchName.Width = 280;
         // colSearchAppId
-        colSearchAppId.Text = "AppId";
         colSearchAppId.Width = 90;
         // colSearchPrice
-        colSearchPrice.Text = "价格";
         colSearchPrice.Width = 80;
         // colSearchDeveloper
-        colSearchDeveloper.Text = "开发商";
         colSearchDeveloper.Width = 180;
 
         // btnAddSelectedGame
@@ -777,7 +741,6 @@ partial class MainForm
         btnAddSelectedGame.Name = "btnAddSelectedGame";
         btnAddSelectedGame.Size = new Size(170, 40);
         btnAddSelectedGame.TabIndex = 1;
-        btnAddSelectedGame.Text = "➕ 添加选中游戏";
         btnAddSelectedGame.UseVisualStyleBackColor = true;
         btnAddSelectedGame.Click += BtnAddSelectedGame_Click;
 
@@ -786,7 +749,6 @@ partial class MainForm
         btnAddAllGames.Name = "btnAddAllGames";
         btnAddAllGames.Size = new Size(170, 40);
         btnAddAllGames.TabIndex = 2;
-        btnAddAllGames.Text = "📥 批量添加全部";
         btnAddAllGames.UseVisualStyleBackColor = true;
         btnAddAllGames.Click += BtnAddAllGames_Click;
 
@@ -809,7 +771,6 @@ partial class MainForm
         MinimumSize = new Size(720, 540);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
-        Text = "OpenSteamTool Injector";
         Load += MainForm_Load;
 
         tabControl.ResumeLayout(false);
@@ -853,6 +814,8 @@ partial class MainForm
     private ToolStripStatusLabel statusLabel;
 
     // 概览页
+    private Label lblLang;
+    private ComboBox cmbLang;
     private Label lblSteamStatus;
     private Label lblSteamStatusValue;
     private Label lblSteamPath;

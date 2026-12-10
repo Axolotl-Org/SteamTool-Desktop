@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using OpenSteamTool.Injector.Localization;
 using OpenSteamTool.Injector.Services;
 
 namespace OpenSteamTool.Injector;
@@ -62,6 +63,7 @@ public partial class MainForm : Form
         public string? CustomLuaDir { get; set; }
         public string? LastZipPath { get; set; }
         public List<string>? LastDllNames { get; set; }
+        public string? Language { get; set; }
     }
 
     /// <summary>
@@ -77,6 +79,13 @@ public partial class MainForm : Form
             var json = File.ReadAllText(path);
             var config = JsonSerializer.Deserialize<AppConfig>(json);
             if (config == null) return;
+
+            // 语言
+            if (!string.IsNullOrEmpty(config.Language) &&
+                Enum.TryParse<Lang>(config.Language, true, out var lang))
+            {
+                Tr.SetLang(lang);
+            }
 
             // Lua 目录
             if (!string.IsNullOrEmpty(config.CustomLuaDir) && Directory.Exists(config.CustomLuaDir))
@@ -108,6 +117,7 @@ public partial class MainForm : Form
                 CustomLuaDir = _customLuaDir,
                 LastZipPath = _lastZipPath,
                 LastDllNames = _lastDllNames.Count > 0 ? _lastDllNames : null,
+                Language = Tr.Current.ToString(),
             };
             File.WriteAllText(GetConfigPath(), JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true }));
         }
@@ -120,15 +130,23 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        Tr.LanguageChanged += ApplyLocalization;
     }
 
     private void MainForm_Load(object sender, EventArgs e)
     {
+        // 加载配置（含语言偏好）
+        LoadConfig();
+
+        // 应用本地化（依赖 LoadConfig 加载的语言）
+        ApplyLocalization();
+
+        // 同步语言 ComboBox 选中项（不触发事件）
+        if (Tr.Current == Lang.Zh) cmbLang.SelectedIndex = 0;
+        else cmbLang.SelectedIndex = 1;
+
         // 自动检测 Steam
         DetectAndSetSteamPath();
-
-        // 加载所有配置（Lua 目录 + 上次 ZIP 信息）
-        LoadConfig();
 
         // 初始化 ZIP 路径（优先使用上次 ZIP，否则找默认包）
         TrySetDefaultZipPath();
@@ -137,6 +155,97 @@ public partial class MainForm : Form
         LoadInfoHtml();
 
         // 刷新所有状态
+        RefreshAllStatus();
+    }
+
+    private void CmbLang_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        var newLang = cmbLang.SelectedIndex == 0 ? Lang.Zh : Lang.En;
+        if (Tr.Current != newLang)
+        {
+            Tr.SetLang(newLang);
+            SaveConfig();
+        }
+    }
+
+    /// <summary>
+    /// 将所有 UI 控件的文字设置为当前语言
+    /// </summary>
+    private void ApplyLocalization()
+    {
+        Text = Tr.AppTitle;
+
+        // Tabs
+        tabOverview.Text = Tr.TabOverview;
+        tabInject.Text = Tr.TabInject;
+        tabLua.Text = Tr.TabLua;
+        tabSearch.Text = Tr.TabSearch;
+        tabInfo.Text = Tr.TabInfo;
+
+        // 状态栏初始文字
+        statusLabel.Text = Tr.StatusReady;
+
+        // === 概览页 ===
+        lblLang.Text = Tr.LangLabel;
+        cmbLang.Items.Clear();
+        cmbLang.Items.Add(Tr.Current == Lang.Zh ? "中文" : "Chinese");
+        cmbLang.Items.Add(Tr.Current == Lang.Zh ? "English" : "英语");
+        lblSteamStatus.Text = Tr.SteamStatusLabel;
+        lblSteamPath.Text = Tr.SteamPathLabel;
+        btnBrowseSteam.Text = Tr.Browse;
+        btnApplySteamPath.Text = Tr.Apply;
+        grpDllStatus.Text = Tr.GrpDllStatus;
+        btnRefreshStatus.Text = Tr.RefreshStatus;
+
+        // === 注入页 ===
+        lblZipPath.Text = Tr.ZipPathLabel;
+        btnBrowseZip.Text = Tr.Browse;
+        chkForceOverwrite.Text = Tr.ForceOverwrite;
+        btnDeploy.Text = Tr.Deploy;
+        grpResult.Text = Tr.GrpResult;
+        grpControlSteam.Text = Tr.GrpControlSteam;
+        lblSteamRunning.Text = Tr.SteamProcessLabel;
+        btnStartSteam.Text = Tr.StartSteam;
+        btnStopSteam.Text = Tr.StopSteam;
+        btnTestInject.Text = Tr.TestInject;
+        btnHelp.Text = Tr.Help;
+
+        // === Lua 页 ===
+        lblLuaDir.Text = Tr.LuaDirLabel;
+        btnBrowseLuaDir.Text = Tr.Browse;
+        btnApplyLuaDir.Text = Tr.ApplyShort;
+        btnRefreshLua.Text = Tr.Refresh;
+        btnOpenLuaDir.Text = Tr.Open;
+        grpScripts.Text = Tr.GrpScripts;
+        grpQuickAdd.Text = Tr.GrpQuickAdd;
+        grpScriptContent.Text = Tr.GrpScriptContent;
+        btnImportLua.Text = Tr.ImportScript;
+        btnEditLua.Text = Tr.EditScript;
+        btnDeleteLua.Text = Tr.DeleteScript;
+        btnQuickAddCreate.Text = Tr.CreateScript;
+        lblQuickAddAppId.Text = "AppId:";
+        lblQuickAddDepotKey.Text = "DepotKey:";
+        lblQuickAddToken.Text = "Token:";
+        colFileName.Text = Tr.ColFileName;
+        colSize.Text = Tr.ColSize;
+        colModified.Text = Tr.ColModified;
+
+        // === 搜索页 ===
+        lblSearchKeyword.Text = Tr.SearchKeywordLabel;
+        btnSearchGame.Text = Tr.Search;
+        chkAddExisting.Text = Tr.AllowOverwrite;
+        lblLuaDirSearch.Text = Tr.LuaDirLabel;
+        btnBrowseLuaDirSearch.Text = Tr.Browse;
+        btnApplyLuaDirSearch.Text = Tr.ApplyShort;
+        grpSearchResults.Text = Tr.GrpSearchResults;
+        colSearchName.Text = Tr.ColGameName;
+        colSearchAppId.Text = "AppId";
+        colSearchPrice.Text = Tr.ColPrice;
+        colSearchDeveloper.Text = Tr.ColDeveloper;
+        btnAddSelectedGame.Text = Tr.AddSelected;
+        btnAddAllGames.Text = Tr.AddAll;
+
+        // 语言切换后刷新动态状态文字
         RefreshAllStatus();
     }
 
@@ -175,12 +284,12 @@ public partial class MainForm : Form
             }
             else
             {
-                txtInfo.DocumentText = "<html><body><p>(未找到嵌入的信息资源)</p></body></html>";
+                txtInfo.DocumentText = $"<html><body><p>{Tr.HtmlNotFound}</p></body></html>";
             }
         }
         catch (Exception ex)
         {
-            txtInfo.DocumentText = $"<html><body><p>(加载信息失败: {ex.Message})</p></body></html>";
+            txtInfo.DocumentText = $"<html><body><p>{string.Format(Tr.HtmlLoadFail, ex.Message)}</p></body></html>";
         }
     }
 
@@ -206,7 +315,7 @@ public partial class MainForm : Form
         if (!string.IsNullOrEmpty(_steamPath) && Directory.Exists(_steamPath))
             return true;
 
-        MessageBox.Show(this, "请先在「概览」页设置有效的 Steam 安装路径。", "未配置 Steam 路径",
+        MessageBox.Show(this, Tr.MsgSetSteamPath, Tr.DlgNotConfiguredSteam,
             MessageBoxButtons.OK, MessageBoxIcon.Warning);
         tabControl.SelectedIndex = 0;
         return false;
@@ -226,17 +335,17 @@ public partial class MainForm : Form
 
     private void DetectAndSetSteamPath()
     {
-        SetStatus("正在检测 Steam 安装...");
+        SetStatus(Tr.StatusDetectingSteam);
 
         if (SteamDetector.IsSteamInstalled(out var detectedPath))
         {
             _steamPath = detectedPath;
             txtSteamPath.Text = detectedPath;
-            SetStatus($"检测到 Steam: {detectedPath}");
+            SetStatus(string.Format(Tr.StatusDetectedSteam, detectedPath));
         }
         else
         {
-            SetStatus("未检测到 Steam 安装，请手动指定路径或下载安装");
+            SetStatus(Tr.StatusSteamNotFound);
             // 显示欢迎/引导对话框
             ShowSteamSetupDialog();
         }
@@ -246,7 +355,7 @@ public partial class MainForm : Form
     {
         using var form = new Form
         {
-            Text = "未检测到 Steam",
+            Text = Tr.SetupDlgTitle,
             StartPosition = FormStartPosition.CenterParent,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
@@ -260,13 +369,13 @@ public partial class MainForm : Form
             AutoSize = false,
             Location = new Point(20, 20),
             Size = new Size(380, 60),
-            Text = "未检测到 Steam 安装。您可以：",
+            Text = Tr.SetupDlgInfo,
             Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold)
         };
 
         var btnManual = new Button
         {
-            Text = "📂 手动指定安装路径",
+            Text = Tr.SetupManual,
             Location = new Point(20, 95),
             Size = new Size(180, 35),
             DialogResult = DialogResult.Yes
@@ -274,7 +383,7 @@ public partial class MainForm : Form
 
         var btnDownload = new Button
         {
-            Text = "🌐 前往 Steam 官网下载",
+            Text = Tr.SetupDownload,
             Location = new Point(220, 95),
             Size = new Size(180, 35),
             DialogResult = DialogResult.No
@@ -282,7 +391,7 @@ public partial class MainForm : Form
 
         var btnClose = new Button
         {
-            Text = "暂时跳过",
+            Text = Tr.SetupSkip,
             Location = new Point(140, 140),
             Size = new Size(140, 28),
             DialogResult = DialogResult.Cancel
@@ -299,7 +408,7 @@ public partial class MainForm : Form
             // 手动指定
             using var fbd = new FolderBrowserDialog
             {
-                Description = "选择 Steam 安装目录（应包含 steam.exe）"
+                Description = Tr.SetupSelectDirDesc
             };
 
             if (fbd.ShowDialog(this) == DialogResult.OK)
@@ -308,13 +417,13 @@ public partial class MainForm : Form
                 {
                     _steamPath = fbd.SelectedPath;
                     txtSteamPath.Text = fbd.SelectedPath;
-                    SetStatus($"已设置 Steam 路径: {fbd.SelectedPath}");
+                    SetStatus(string.Format(Tr.StatusSteamPathSet, fbd.SelectedPath));
                 }
                 else
                 {
                     MessageBox.Show(this,
-                        "该目录不是有效的 Steam 安装路径（需要包含 steam.exe、bin/ 和 config/）。",
-                        "路径无效", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        Tr.MsgInvalidSteamPath,
+                        Tr.DlgInvalidPath, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -337,19 +446,19 @@ public partial class MainForm : Form
     {
         if (string.IsNullOrEmpty(_steamPath))
         {
-            lblSteamStatusValue.Text = "未检测";
+            lblSteamStatusValue.Text = Tr.NotDetected;
             lblSteamStatusValue.ForeColor = Color.Orange;
             return;
         }
 
         if (SteamDetector.ValidateSteamPath(_steamPath))
         {
-            lblSteamStatusValue.Text = "✓ 已安装";
+            lblSteamStatusValue.Text = Tr.Installed;
             lblSteamStatusValue.ForeColor = Color.Green;
         }
         else
         {
-            lblSteamStatusValue.Text = "✗ 路径无效";
+            lblSteamStatusValue.Text = Tr.InvalidPath;
             lblSteamStatusValue.ForeColor = Color.Red;
         }
     }
@@ -404,7 +513,7 @@ public partial class MainForm : Form
     {
         using var fbd = new FolderBrowserDialog
         {
-            Description = "选择 Steam 安装目录",
+            Description = Tr.FbdSelectSteamDir,
             ShowNewFolderButton = false
         };
 
@@ -422,7 +531,7 @@ public partial class MainForm : Form
         var path = txtSteamPath.Text.Trim();
         if (string.IsNullOrEmpty(path))
         {
-            MessageBox.Show(this, "请输入 Steam 安装路径。", "提示",
+            MessageBox.Show(this, Tr.MsgInputSteamPath, Tr.DlgTip,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -430,20 +539,20 @@ public partial class MainForm : Form
         if (!SteamDetector.ValidateSteamPath(path))
         {
             MessageBox.Show(this,
-                "该路径不是有效的 Steam 安装目录。请确保 steam.exe、bin/ 和 config/ 都存在。",
-                "路径无效", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Tr.MsgInvalidSteamPath,
+                Tr.DlgInvalidPath, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
         _steamPath = path;
-        SetStatus($"Steam 路径已设置: {path}");
+        SetStatus(string.Format(Tr.StatusSteamPathSet, path));
         RefreshAllStatus();
     }
 
     private void BtnRefreshStatus_Click(object sender, EventArgs e)
     {
         RefreshAllStatus();
-        SetStatus("状态已刷新");
+        SetStatus(Tr.StatusRefreshed);
     }
 
     private void RefreshDllStatusDisplay()
@@ -480,9 +589,9 @@ public partial class MainForm : Form
         // 获取需要更新的标签
         var allLabels = new (Label Label, string FallbackText)[]
         {
-            (lblOpenSteamToolStatus, "OpenSteamTool.dll → 根目录: 未知"),
-            (lblDwmapiStatus, "dwmapi.dll → 根目录 / bin/: 未知"),
-            (lblWinmmStatus, "winmm.dll → 根目录 / bin/: 未知"),
+            (lblOpenSteamToolStatus, Tr.DllFallbackOst),
+            (lblDwmapiStatus, Tr.DllFallbackDwmapi),
+            (lblWinmmStatus, Tr.DllFallbackWinmm),
         };
 
         for (int i = 0; i < allLabels.Length; i++)
@@ -498,7 +607,7 @@ public partial class MainForm : Form
                 }
                 else
                 {
-                    label.Text = $"{name} → 未检测";
+                    label.Text = string.Format(Tr.DllNotFound, name);
                     label.ForeColor = Color.Orange;
                 }
             }
@@ -514,8 +623,8 @@ public partial class MainForm : Form
     /// <summary>
     /// 格式化单条 DLL 状态文字
     /// </summary>
-    private static string FormatStatus(string name, (bool Root, bool Bin) s) =>
-        $"{name} → 根目录:{Tick(s.Root)} bin/:{Tick(s.Bin)}";
+    private string FormatStatus(string name, (bool Root, bool Bin) s) =>
+        string.Format(Tr.DllFmt, name, Tick(s.Root), Tick(s.Bin));
 
     private static string Tick(bool ok) => ok ? "✓" : "✗";
 
@@ -530,8 +639,8 @@ public partial class MainForm : Form
     {
         using var ofd = new OpenFileDialog
         {
-            Filter = "ZIP 压缩包 (*.zip)|*.zip",
-            Title = "选择 OpenSteamTool 发布包"
+            Filter = Tr.OfdFilterZip,
+            Title = Tr.OfdTitleZip
         };
 
         if (!string.IsNullOrEmpty(txtZipPath.Text) && File.Exists(txtZipPath.Text))
@@ -553,22 +662,22 @@ public partial class MainForm : Form
         var zipPath = txtZipPath.Text.Trim();
         if (string.IsNullOrEmpty(zipPath) || !File.Exists(zipPath))
         {
-            MessageBox.Show(this, "请选择有效的 OpenSteamTool ZIP 发布包。", "ZIP 无效",
+            MessageBox.Show(this, Tr.MsgSelectZip, Tr.DlgZipInvalid,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         ClearLog();
-        Log($"开始部署...");
-        Log($"ZIP: {zipPath}");
-        Log($"目标 Steam: {_steamPath}");
+        Log(Tr.LogStart);
+        Log(string.Format(Tr.LogZip, zipPath));
+        Log(string.Format(Tr.LogTarget, _steamPath));
 
         // 如果 Steam 正在运行，提示先关闭
         if (SteamController.IsSteamRunning())
         {
             var confirm = MessageBox.Show(this,
-                "Steam 正在运行中。继续部署可能会遇到文件锁定问题。\n是否先关闭 Steam 再继续？",
-                "Steam 正在运行",
+                Tr.MsgSteamRunningConfirm,
+                Tr.DlgSteamRunning,
                 MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
             if (confirm == DialogResult.Cancel)
@@ -576,28 +685,28 @@ public partial class MainForm : Form
 
             if (confirm == DialogResult.Yes)
             {
-                SetStatus("正在停止 Steam...");
+                SetStatus(Tr.StatusStoppingSteam);
                 if (!SteamController.StopSteamAsync().Result)
                 {
-                    Log("⚠ 无法完全停止 Steam，可能部分文件被锁定");
+                    Log(Tr.LogCantStop);
                 }
                 else
                 {
-                    Log("✓ Steam 已停止");
+                    Log(Tr.LogStopped);
                 }
             }
         }
 
-        SetStatus("正在部署 DLL 文件...");
+        SetStatus(Tr.StatusDeployingDll);
 
         var result = DllInjector.DeployFromZip(zipPath, _steamPath!, chkForceOverwrite.Checked);
 
         // 显示日志
-        foreach (var f in result.DeployedFiles) Log($"✓ 部署: {f}");
-        foreach (var f in result.SkippedFiles) Log($"⊘ 跳过: {f}");
-        foreach (var e2 in result.Errors) Log($"✗ 错误: {e2}");
+        foreach (var f in result.DeployedFiles) Log(string.Format(Tr.LogDeployFile, f));
+        foreach (var f in result.SkippedFiles) Log(string.Format(Tr.LogSkipFile, f));
+        foreach (var e2 in result.Errors) Log(string.Format(Tr.LogErrorFile, e2));
 
-        Log($"--- {result.Summary} ---");
+        Log(string.Format(Tr.LogSummary, result.Summary));
 
         // 记录这次使用的 ZIP 和 DLL 列表到配置（便于下次启动时正确显示状态）
         _lastZipPath = zipPath;
@@ -606,14 +715,14 @@ public partial class MainForm : Form
 
         if (result.Success)
         {
-            SetStatus("部署完成！");
-            MessageBox.Show(this, $"部署成功完成！\n\n{result.Summary}", "部署成功",
+            SetStatus(Tr.StatusDeploysDone);
+            MessageBox.Show(this, string.Format(Tr.MsgDeploySuccess, result.Summary), Tr.DlgDeploySuccess,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         else
         {
-            SetStatus("部署有错误");
-            MessageBox.Show(this, $"部署完成，但存在错误：\n\n{result.Summary}", "部分失败",
+            SetStatus(Tr.StatusDeployErrors);
+            MessageBox.Show(this, string.Format(Tr.MsgDeployPartial, result.Summary), Tr.DlgPartialFail,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
@@ -622,7 +731,7 @@ public partial class MainForm : Form
 
     private async void BtnStopSteam_Click(object sender, EventArgs e)
     {
-        SetStatus("正在停止 Steam...");
+        SetStatus(Tr.StatusStoppingSteam);
         Enabled = false;
 
         try
@@ -630,13 +739,13 @@ public partial class MainForm : Form
             var success = await SteamController.StopSteamAsync();
             if (success)
             {
-                Log("✓ Steam 已停止");
-                SetStatus("Steam 已停止");
+                Log(Tr.LogStopped);
+                SetStatus(Tr.StatusSteamStopped);
             }
             else
             {
-                Log("⚠ 无法完全停止 Steam");
-                SetStatus("停止 Steam 失败");
+                Log(Tr.LogCantStop);
+                SetStatus(Tr.StatusStopFailed);
             }
         }
         finally
@@ -650,7 +759,7 @@ public partial class MainForm : Form
     {
         if (!EnsureSteamPath()) return;
 
-        SetStatus("正在启动 Steam...");
+        SetStatus(Tr.StatusStartingSteam);
         Enabled = false;
 
         try
@@ -658,13 +767,13 @@ public partial class MainForm : Form
             var success = await SteamController.StartSteamAsync(_steamPath!);
             if (success)
             {
-                Log("✓ Steam 已启动");
-                SetStatus("Steam 已启动");
+                Log(Tr.LogStarted);
+                SetStatus(Tr.StatusStartingSteam);
             }
             else
             {
-                Log("✗ 启动 Steam 失败");
-                SetStatus("启动 Steam 失败");
+                Log(Tr.LogStartFailed);
+                SetStatus(Tr.StatusStartFailed);
             }
         }
         finally
@@ -685,8 +794,8 @@ public partial class MainForm : Form
         {
             var missing = status.Where(kv => !kv.Value.Root).Select(kv => kv.Key);
             var confirm = MessageBox.Show(this,
-                $"以下 DLL 尚未部署：\n{string.Join("\n", missing)}\n\n是否仍要继续重启 Steam？",
-                "DLL 未完全部署",
+                string.Format(Tr.MsgDllNotDeployedConfirm, string.Join("\n", missing)),
+                Tr.DlgDllNotDeployed,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
             if (confirm != DialogResult.Yes)
@@ -694,9 +803,9 @@ public partial class MainForm : Form
         }
 
         ClearLog();
-        Log("=== 注入验证测试 ===");
-        Log("步骤 1: 停止 Steam...");
-        SetStatus("正在停止 Steam...");
+        Log(Tr.LogTestHeader);
+        Log(Tr.LogStep1);
+        SetStatus(Tr.StatusStoppingSteam);
         Enabled = false;
 
         try
@@ -704,19 +813,19 @@ public partial class MainForm : Form
             // 停止
             await SteamController.StopSteamAsync();
             await Task.Delay(500);
-            Log("✓ Steam 已停止");
+            Log(Tr.LogStopped);
 
             // 启动
-            Log("步骤 2: 启动 Steam...");
-            SetStatus("正在启动 Steam...");
+            Log(Tr.LogStep2);
+            SetStatus(Tr.StatusStartingSteam);
 
             await SteamController.StartSteamAsync(_steamPath!);
-            Log("✓ Steam 已启动（等待 5 秒让 DLL 加载）");
+            Log(Tr.LogWait5s);
             await Task.Delay(5000);
 
             // 检测
-            Log("步骤 3: 检查注入是否成功...");
-            SetStatus("正在检测注入...");
+            Log(Tr.LogStep3);
+            SetStatus(Tr.StatusDeployingDll);
 
             bool steamRunning = SteamController.IsSteamRunning();
 
@@ -727,27 +836,26 @@ public partial class MainForm : Form
 
             if (steamRunning && dllOk)
             {
-                Log("✓ Steam 运行中 + DLL 文件已就位");
-                Log("✓ 注入应该成功！如果 Steam 正常启动，说明 hook 工作正常");
-                SetStatus("注入验证完成 ✓");
+                Log(Tr.LogInjectOk);
+                Log(Tr.LogInjectHint);
+                SetStatus(Tr.StatusInjectVerified);
 
                 MessageBox.Show(this,
-                    "Steam 已成功重启，DLL 注入应该已生效。\n\n" +
-                    "如果 Steam 正常启动且 Lua 脚本生效，说明注入成功！",
-                    "注入验证", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Tr.MsgInjectVerifyOk,
+                    Tr.DlgInjectVerify, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             else if (!steamRunning)
             {
-                Log("✗ Steam 没有在运行");
-                MessageBox.Show(this, "Steam 未能成功启动。请检查 DLL 文件是否有损坏或版本不兼容。",
-                    "启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Log(Tr.LogSteamNotRunning);
+                MessageBox.Show(this, Tr.MsgSteamStartFailed,
+                    Tr.DlgStartFailed, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             else
             {
-                Log("⚠ Steam 运行中，但 DLL 文件缺失");
+                Log(Tr.LogDllMissing);
                 MessageBox.Show(this,
-                    "Steam 已启动，但 DLL 文件未完全部署。请检查部署步骤。",
-                    "部分问题", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Tr.MsgInjectPartial,
+                    Tr.DlgPartialProblem, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
         finally
@@ -760,7 +868,7 @@ public partial class MainForm : Form
     private void RefreshSteamRunningStatus()
     {
         var running = SteamController.IsSteamRunning();
-        lblSteamRunningValue.Text = running ? "● 运行中" : "未运行";
+        lblSteamRunningValue.Text = running ? Tr.Running : Tr.NotRunning;
         lblSteamRunningValue.ForeColor = running ? Color.Green : Color.Gray;
     }
 
@@ -777,8 +885,8 @@ public partial class MainForm : Form
         catch (Exception ex)
         {
             MessageBox.Show(this,
-                $"无法打开浏览器：{ex.Message}\n\n请手动访问:\nhttps://github.com/Axolotl-Org/steamtool-desktop/issues",
-                "打开失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                string.Format(Tr.MsgOpenFail, ex.Message),
+                Tr.DlgOpenFailed, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -829,7 +937,7 @@ public partial class MainForm : Form
     private void BtnRefreshLua_Click(object sender, EventArgs e)
     {
         RefreshLuaDisplay();
-        SetStatus("Lua 脚本列表已刷新");
+        SetStatus(Tr.StatusLuaRefreshed);
     }
 
     private void BtnOpenLuaDir_Click(object sender, EventArgs e)
@@ -837,7 +945,7 @@ public partial class MainForm : Form
         var luaDir = GetCurrentLuaDir();
         if (string.IsNullOrEmpty(luaDir))
         {
-            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+            MessageBox.Show(this, Tr.MsgLuaDirNotSet, Tr.DlgNotConfigured,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -853,7 +961,7 @@ public partial class MainForm : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"无法打开目录: {ex.Message}", "错误",
+            MessageBox.Show(this, string.Format(Tr.MsgCantOpenDir, ex.Message), Tr.DlgError,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -878,7 +986,7 @@ public partial class MainForm : Form
     {
         using var fbd = new FolderBrowserDialog
         {
-            Description = "选择 Lua 脚本存放目录",
+            Description = Tr.FbdSelectLuaDir,
             ShowNewFolderButton = true
         };
 
@@ -910,7 +1018,7 @@ public partial class MainForm : Form
     {
         using var fbd = new FolderBrowserDialog
         {
-            Description = "选择 Lua 脚本存放目录",
+            Description = Tr.FbdSelectLuaDir,
             ShowNewFolderButton = true
         };
 
@@ -960,7 +1068,7 @@ public partial class MainForm : Form
             // 空 → 恢复默认 Steam 路径
             _customLuaDir = null;
             SaveConfig();
-            SetStatus("已恢复默认 Lua 目录（Steam/config/lua）");
+            SetStatus(Tr.StatusLuaDirReset);
             RefreshLuaDisplay();
             return true;
         }
@@ -974,7 +1082,7 @@ public partial class MainForm : Form
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
         {
-            MessageBox.Show(this, $"路径格式不合法：{path}\n\n{ex.Message}", "路径无效",
+            MessageBox.Show(this, string.Format(Tr.MsgPathInvalid, path, ex.Message), Tr.DlgInvalidPath,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
@@ -985,14 +1093,14 @@ public partial class MainForm : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"无法访问该目录：{path}\n\n{ex.Message}", "目录无效",
+            MessageBox.Show(this, string.Format(Tr.MsgDirInvalid, path, ex.Message), Tr.DlgInvalidPath,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
 
         _customLuaDir = path;
         SaveConfig();
-        SetStatus($"Lua 目录已设置: {path}");
+        SetStatus(string.Format(Tr.StatusLuaDirSet, path));
         RefreshLuaDisplay();
         return true;
     }
@@ -1013,7 +1121,7 @@ public partial class MainForm : Form
                 txtScriptContent.Text = File.ReadAllText(path);
                 _currentEditingLuaPath = path;
             }
-            catch { txtScriptContent.Text = "(无法读取文件)"; }
+            catch { txtScriptContent.Text = Tr.MsgCantReadFile; }
         }
     }
 
@@ -1022,15 +1130,15 @@ public partial class MainForm : Form
         var luaDir = GetCurrentLuaDir();
         if (string.IsNullOrEmpty(luaDir))
         {
-            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+            MessageBox.Show(this, Tr.MsgLuaDirNotSet, Tr.DlgNotConfigured,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         using var ofd = new OpenFileDialog
         {
-            Filter = "Lua 脚本 (*.lua)|*.lua",
-            Title = "选择 Lua 脚本导入",
+            Filter = Tr.OfdFilterLua,
+            Title = Tr.OfdTitleLuaImport,
             Multiselect = true
         };
 
@@ -1041,18 +1149,18 @@ public partial class MainForm : Form
             var failed = results.Count - success;
 
             RefreshLuaDisplay();
-            SetStatus($"导入完成: 成功 {success}，失败 {failed}");
+            SetStatus(string.Format(Tr.StatusImportDone, success, failed));
 
             if (failed > 0)
             {
                 var errorMsg = string.Join("\n",
-                    results.Where(r => !r.Success).Select(r => $"{r.FileName}: {r.Error}"));
-                MessageBox.Show(this, errorMsg, "部分导入失败",
+                    results.Where(r => !r.Success).Select(r => string.Format(Tr.MsgImportPartial, r.FileName, r.Error)));
+                MessageBox.Show(this, errorMsg, Tr.DlgImportPartial,
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
             {
-                MessageBox.Show(this, $"成功导入 {success} 个 Lua 脚本！", "导入成功",
+                MessageBox.Show(this, string.Format(Tr.MsgBatchSummary, success), Tr.DlgImportSuccess,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
@@ -1062,15 +1170,15 @@ public partial class MainForm : Form
     {
         if (listScripts.SelectedItems.Count == 0)
         {
-            MessageBox.Show(this, "请先选择要删除的脚本。", "提示",
+            MessageBox.Show(this, Tr.MsgSelectGameFirst, Tr.DlgTip,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         var fileName = listScripts.SelectedItems[0].Text;
         var confirm = MessageBox.Show(this,
-            $"确定要删除脚本「{fileName}」吗？",
-            "确认删除", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            string.Format(Tr.MsgConfirmDeleteScript, fileName),
+            Tr.DlgConfirmDelete, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
         if (confirm != DialogResult.Yes) return;
 
@@ -1082,11 +1190,11 @@ public partial class MainForm : Form
                 File.Delete(fullPath);
                 RefreshLuaDisplay();
                 txtScriptContent.Clear();
-                SetStatus($"已删除: {fileName}");
+                SetStatus(string.Format(Tr.StatusDeleted, fileName));
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, $"删除失败: {ex.Message}", "错误",
+                MessageBox.Show(this, string.Format(Tr.MsgDeleteFailed, ex.Message), Tr.DlgError,
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -1096,7 +1204,7 @@ public partial class MainForm : Form
     {
         if (listScripts.SelectedItems.Count == 0)
         {
-            MessageBox.Show(this, "请先选择要编辑的脚本。", "提示",
+            MessageBox.Show(this, Tr.MsgSelectGameFirst, Tr.DlgTip,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -1113,11 +1221,11 @@ public partial class MainForm : Form
                 Arguments = $"\"{path}\"",
                 UseShellExecute = false
             });
-            SetStatus($"已打开编辑器: {Path.GetFileName(path)}");
+            SetStatus(string.Format(Tr.StatusOpenedEditor, Path.GetFileName(path)));
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"无法打开编辑器: {ex.Message}", "错误",
+            MessageBox.Show(this, string.Format(Tr.MsgCantOpenEditor, ex.Message), Tr.DlgError,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -1127,14 +1235,14 @@ public partial class MainForm : Form
         var luaDir = GetCurrentLuaDir();
         if (string.IsNullOrEmpty(luaDir))
         {
-            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+            MessageBox.Show(this, Tr.MsgLuaDirNotSet, Tr.DlgNotConfigured,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         if (!int.TryParse(txtQuickAddAppId.Text.Trim(), out var appId) || appId <= 0)
         {
-            MessageBox.Show(this, "请输入有效的 AppId（正整数）。", "AppId 无效",
+            MessageBox.Show(this, Tr.MsgInputAppId, Tr.DlgAppIdInvalid,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -1149,8 +1257,8 @@ public partial class MainForm : Form
         // 确认文件名
         var fileName = $"app_{appId}.lua";
         var confirm = MessageBox.Show(this,
-            $"将创建脚本:\n{Path.Combine(luaDir, fileName)}\n\n内容:\n{content}\n\n是否继续？",
-            "确认创建", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            string.Format(Tr.MsgConfirmCreateScript, Path.Combine(luaDir, fileName), content),
+            Tr.DlgConfirmCreate, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
         if (confirm != DialogResult.Yes) return;
 
@@ -1166,14 +1274,14 @@ public partial class MainForm : Form
             txtQuickAddDepotKey.Clear();
             txtQuickAddToken.Clear();
 
-            SetStatus($"✓ 已创建脚本: {fileName}");
+            SetStatus(string.Format(Tr.StatusScriptCreated, fileName));
             MessageBox.Show(this,
-                $"✓ 脚本已创建！\n\n路径: {targetFile}\n\nOpenSteamTool 会自动热重载，无需重启 Steam。",
-                "创建成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                string.Format(Tr.MsgScriptCreatedDetail, targetFile),
+                Tr.DlgCreateSuccess, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"创建失败: {ex.Message}", "错误",
+            MessageBox.Show(this, string.Format(Tr.MsgCreateFailed, ex.Message), Tr.DlgError,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -1201,15 +1309,15 @@ public partial class MainForm : Form
         var keyword = txtSearchKeyword.Text.Trim();
         if (string.IsNullOrEmpty(keyword))
         {
-            MessageBox.Show(this, "请输入搜索关键词。", "提示",
+            MessageBox.Show(this, Tr.MsgInputSearchKeyword, Tr.DlgTip,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        SetStatus($"正在搜索「{keyword}」...");
+        SetStatus(string.Format(Tr.StatusSearching, keyword));
         Enabled = false;
         btnSearchGame.Enabled = false;
-        lblSearchInfo.Text = "搜索中...";
+        lblSearchInfo.Text = Tr.Searching;
         listSearchResults.Items.Clear();
 
         try
@@ -1227,15 +1335,15 @@ public partial class MainForm : Form
                 listSearchResults.Items.Add(item);
             }
 
-            lblSearchInfo.Text = $"找到 {results.Count} 个结果";
-            SetStatus($"搜索完成，找到 {results.Count} 个游戏");
+            lblSearchInfo.Text = string.Format(Tr.SearchResultCount, results.Count);
+            SetStatus(string.Format(Tr.StatusSearchDone, results.Count));
         }
         catch (Exception ex)
         {
-            lblSearchInfo.Text = "搜索失败";
-            MessageBox.Show(this, $"搜索失败: {ex.Message}", "错误",
+            lblSearchInfo.Text = Tr.StatusSearchFailed;
+            MessageBox.Show(this, string.Format(Tr.StatusSearchFailed + ": {0}", ex.Message), Tr.DlgError,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
-            SetStatus("搜索失败");
+            SetStatus(Tr.StatusSearchFailed);
         }
         finally
         {
@@ -1251,7 +1359,7 @@ public partial class MainForm : Form
 
         if (listSearchResults.SelectedItems.Count == 0)
         {
-            MessageBox.Show(this, "请先选择要添加的游戏。", "提示",
+            MessageBox.Show(this, Tr.MsgSelectGameFirst, Tr.DlgTip,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -1271,7 +1379,7 @@ public partial class MainForm : Form
 
         if (listSearchResults.Items.Count == 0)
         {
-            MessageBox.Show(this, "搜索结果为空，请先搜索游戏。", "提示",
+            MessageBox.Show(this, Tr.MsgNoSearchResults, Tr.DlgTip,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -1285,8 +1393,8 @@ public partial class MainForm : Form
         if (games.Count > 10)
         {
             var confirm = MessageBox.Show(this,
-                $"即将批量添加 {games.Count} 个游戏的 Lua 脚本。\n是否继续？",
-                "批量添加", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                string.Format(Tr.MsgConfirmBatchAdd, games.Count),
+                Tr.DlgBatchAdd, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes) return;
         }
 
@@ -1298,7 +1406,7 @@ public partial class MainForm : Form
         var luaDir = GetCurrentLuaDir();
         if (string.IsNullOrEmpty(luaDir))
         {
-            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+            MessageBox.Show(this, Tr.MsgLuaDirNotSet, Tr.DlgNotConfigured,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -1334,23 +1442,23 @@ public partial class MainForm : Form
 
         RefreshLuaDisplay();
 
-        var summary = $"成功创建 {successCount} 个脚本";
-        if (skippedCount > 0) summary += $"，跳过 {skippedCount} 个已存在";
-        if (errors.Count > 0) summary += $"，{errors.Count} 个失败";
+        var summary = string.Format(Tr.MsgBatchSummary, successCount);
+        if (skippedCount > 0) summary += string.Format(Tr.MsgBatchSkip, skippedCount);
+        if (errors.Count > 0) summary += string.Format(Tr.MsgBatchFail, errors.Count);
 
         SetStatus(summary);
 
         if (errors.Count > 0)
         {
             MessageBox.Show(this,
-                $"{summary}\n\n失败详情:\n{string.Join("\n", errors)}",
-                "部分失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                string.Format(Tr.MsgBatchPartialDetail, summary, string.Join("\n", errors)),
+                Tr.DlgPartialFail, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         else
         {
             MessageBox.Show(this,
-                $"✓ {summary}！\n\n脚本已创建在:\n{luaDir}\n\nOpenSteamTool 会自动热重载。",
-                "添加成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                string.Format(Tr.MsgBatchSuccessDetail, summary, luaDir),
+                Tr.DlgAddSuccess, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 
