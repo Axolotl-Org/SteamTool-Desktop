@@ -15,10 +15,8 @@
       中文
     </a>
     &nbsp;|&nbsp;
-    <a href="README.en.md">
       <img src="https://flagcdn.com/w40/us.png" width="22" alt="United States flag">
       English
-    </a>
   </p>
 </div>
 

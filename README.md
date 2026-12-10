@@ -10,10 +10,8 @@
     <img src="https://img.shields.io/badge/License-AGPLv3-3DA639" alt="AGPLv3">
   </p>
   <p>
-    <a href="README.md">
       <img src="https://flagcdn.com/w40/cn.png" width="22" alt="China flag">
       中文
-    </a>
     &nbsp;|&nbsp;
     <a href="README.en.md">
       <img src="https://flagcdn.com/w40/us.png" width="22" alt="United States flag">
