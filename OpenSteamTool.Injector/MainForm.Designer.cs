@@ -172,6 +172,7 @@ partial class MainForm
         txtInfo.TabIndex = 0;
 
         // statusStrip
+        statusStrip.Dock = DockStyle.Bottom;
         statusStrip.Items.Add(statusLabel);
         statusStrip.Location = new Point(0, 520);
         statusStrip.Name = "statusStrip";
@@ -185,6 +186,7 @@ partial class MainForm
         // === 概览页控件布局 ===
 
         // lblLang
+        lblLang.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblLang.AutoSize = true;
         lblLang.Location = new Point(560, 20);
         lblLang.Name = "lblLang";
@@ -192,6 +194,7 @@ partial class MainForm
         lblLang.TabIndex = 10;
 
         // cmbLang
+        cmbLang.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         cmbLang.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbLang.FormattingEnabled = true;
         cmbLang.Items.AddRange(new object[] { "中文", "English" });
@@ -202,6 +205,7 @@ partial class MainForm
         cmbLang.SelectedIndexChanged += CmbLang_SelectedIndexChanged;
 
         // lblSteamStatus
+        lblSteamStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblSteamStatus.AutoSize = true;
         lblSteamStatus.Location = new Point(15, 20);
         lblSteamStatus.Name = "lblSteamStatus";
@@ -209,6 +213,7 @@ partial class MainForm
         lblSteamStatus.TabIndex = 0;
 
         // lblSteamStatusValue
+        lblSteamStatusValue.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblSteamStatusValue.AutoSize = true;
         lblSteamStatusValue.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
         lblSteamStatusValue.Location = new Point(85, 20);
@@ -217,6 +222,7 @@ partial class MainForm
         lblSteamStatusValue.TabIndex = 1;
 
         // lblSteamPath
+        lblSteamPath.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblSteamPath.AutoSize = true;
         lblSteamPath.Location = new Point(15, 55);
         lblSteamPath.Name = "lblSteamPath";
@@ -224,6 +230,7 @@ partial class MainForm
         lblSteamPath.TabIndex = 2;
 
         // txtSteamPath
+        txtSteamPath.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         txtSteamPath.Location = new Point(85, 52);
         txtSteamPath.Name = "txtSteamPath";
         txtSteamPath.ReadOnly = true;
@@ -231,6 +238,7 @@ partial class MainForm
         txtSteamPath.TabIndex = 3;
 
         // btnBrowseSteam
+        btnBrowseSteam.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnBrowseSteam.Location = new Point(555, 51);
         btnBrowseSteam.Name = "btnBrowseSteam";
         btnBrowseSteam.Size = new Size(60, 27);
@@ -239,6 +247,7 @@ partial class MainForm
         btnBrowseSteam.Click += BtnBrowseSteam_Click;
 
         // btnApplySteamPath
+        btnApplySteamPath.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnApplySteamPath.Location = new Point(621, 51);
         btnApplySteamPath.Name = "btnApplySteamPath";
         btnApplySteamPath.Size = new Size(60, 27);
@@ -247,6 +256,7 @@ partial class MainForm
         btnApplySteamPath.Click += BtnApplySteamPath_Click;
 
         // grpDllStatus
+        grpDllStatus.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpDllStatus.Controls.Add(lblOpenSteamToolStatus);
         grpDllStatus.Controls.Add(lblDwmapiStatus);
         grpDllStatus.Controls.Add(lblWinmmStatus);
@@ -257,6 +267,7 @@ partial class MainForm
         grpDllStatus.TabStop = false;
 
         // lblOpenSteamToolStatus
+        lblOpenSteamToolStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblOpenSteamToolStatus.AutoSize = true;
         lblOpenSteamToolStatus.Font = new Font("Microsoft YaHei UI", 9F);
         lblOpenSteamToolStatus.Location = new Point(20, 35);
@@ -265,6 +276,7 @@ partial class MainForm
         lblOpenSteamToolStatus.TabIndex = 0;
 
         // lblDwmapiStatus
+        lblDwmapiStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblDwmapiStatus.AutoSize = true;
         lblDwmapiStatus.Font = new Font("Microsoft YaHei UI", 9F);
         lblDwmapiStatus.Location = new Point(20, 65);
@@ -273,6 +285,7 @@ partial class MainForm
         lblDwmapiStatus.TabIndex = 1;
 
         // lblWinmmStatus
+        lblWinmmStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblWinmmStatus.AutoSize = true;
         lblWinmmStatus.Font = new Font("Microsoft YaHei UI", 9F);
         lblWinmmStatus.Location = new Point(20, 95);
@@ -281,6 +294,7 @@ partial class MainForm
         lblWinmmStatus.TabIndex = 2;
 
         // btnRefreshStatus
+        btnRefreshStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnRefreshStatus.Location = new Point(15, 245);
         btnRefreshStatus.Name = "btnRefreshStatus";
         btnRefreshStatus.Size = new Size(120, 32);
@@ -291,6 +305,7 @@ partial class MainForm
         // === 注入页控件布局 ===
 
         // lblZipPath
+        lblZipPath.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblZipPath.AutoSize = true;
         lblZipPath.Location = new Point(15, 20);
         lblZipPath.Name = "lblZipPath";
@@ -298,12 +313,14 @@ partial class MainForm
         lblZipPath.TabIndex = 0;
 
         // txtZipPath
+        txtZipPath.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         txtZipPath.Location = new Point(80, 17);
         txtZipPath.Name = "txtZipPath";
         txtZipPath.Size = new Size(485, 25);
         txtZipPath.TabIndex = 1;
 
         // btnBrowseZip
+        btnBrowseZip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnBrowseZip.Location = new Point(571, 16);
         btnBrowseZip.Name = "btnBrowseZip";
         btnBrowseZip.Size = new Size(60, 27);
@@ -312,6 +329,7 @@ partial class MainForm
         btnBrowseZip.Click += BtnBrowseZip_Click;
 
         // chkForceOverwrite
+        chkForceOverwrite.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         chkForceOverwrite.AutoSize = true;
         chkForceOverwrite.Checked = true;
         chkForceOverwrite.CheckState = CheckState.Checked;
@@ -322,6 +340,7 @@ partial class MainForm
         chkForceOverwrite.UseVisualStyleBackColor = true;
 
         // btnDeploy
+        btnDeploy.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         btnDeploy.Location = new Point(15, 85);
         btnDeploy.Name = "btnDeploy";
         btnDeploy.Size = new Size(160, 40);
@@ -330,6 +349,7 @@ partial class MainForm
         btnDeploy.Click += BtnDeploy_Click;
 
         // grpResult
+        grpResult.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpResult.Controls.Add(txtDeployLog);
         grpResult.Location = new Point(15, 135);
         grpResult.Name = "grpResult";
@@ -338,6 +358,7 @@ partial class MainForm
         grpResult.TabStop = false;
 
         // txtDeployLog
+        txtDeployLog.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         txtDeployLog.BackColor = Color.Black;
         txtDeployLog.ForeColor = Color.LightGreen;
         txtDeployLog.Font = new Font("Consolas", 9F);
@@ -350,6 +371,7 @@ partial class MainForm
         txtDeployLog.TabIndex = 0;
 
         // grpControlSteam
+        grpControlSteam.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpControlSteam.Controls.Add(btnTestInject);
         grpControlSteam.Controls.Add(lblSteamRunning);
         grpControlSteam.Controls.Add(lblSteamRunningValue);
@@ -362,6 +384,7 @@ partial class MainForm
         grpControlSteam.TabStop = false;
 
         // lblSteamRunning
+        lblSteamRunning.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblSteamRunning.AutoSize = true;
         lblSteamRunning.Location = new Point(15, 30);
         lblSteamRunning.Name = "lblSteamRunning";
@@ -369,6 +392,7 @@ partial class MainForm
         lblSteamRunning.TabIndex = 0;
 
         // lblSteamRunningValue
+        lblSteamRunningValue.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblSteamRunningValue.AutoSize = true;
         lblSteamRunningValue.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
         lblSteamRunningValue.Location = new Point(98, 30);
@@ -377,6 +401,7 @@ partial class MainForm
         lblSteamRunningValue.TabIndex = 1;
 
         // btnStartSteam
+        btnStartSteam.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         btnStartSteam.Location = new Point(200, 25);
         btnStartSteam.Name = "btnStartSteam";
         btnStartSteam.Size = new Size(100, 30);
@@ -385,6 +410,7 @@ partial class MainForm
         btnStartSteam.Click += BtnStartSteam_Click;
 
         // btnStopSteam
+        btnStopSteam.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         btnStopSteam.Location = new Point(306, 25);
         btnStopSteam.Name = "btnStopSteam";
         btnStopSteam.Size = new Size(100, 30);
@@ -393,6 +419,7 @@ partial class MainForm
         btnStopSteam.Click += BtnStopSteam_Click;
 
         // btnTestInject
+        btnTestInject.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnTestInject.Location = new Point(412, 25);
         btnTestInject.Name = "btnTestInject";
         btnTestInject.Size = new Size(260, 30);
@@ -401,6 +428,7 @@ partial class MainForm
         btnTestInject.Click += BtnTestInject_Click;
 
         // btnHelp
+        btnHelp.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnHelp.Location = new Point(555, 445);
         btnHelp.Name = "btnHelp";
         btnHelp.Size = new Size(140, 32);
@@ -411,6 +439,7 @@ partial class MainForm
         // === Lua 页控件布局 ===
 
         // lblLuaDir
+        lblLuaDir.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblLuaDir.AutoSize = true;
         lblLuaDir.Location = new Point(15, 20);
         lblLuaDir.Name = "lblLuaDir";
@@ -418,12 +447,14 @@ partial class MainForm
         lblLuaDir.TabIndex = 0;
 
         // txtLuaDir
+        txtLuaDir.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         txtLuaDir.Location = new Point(100, 17);
         txtLuaDir.Name = "txtLuaDir";
         txtLuaDir.Size = new Size(440, 25);
         txtLuaDir.TabIndex = 1;
 
         // btnBrowseLuaDir
+        btnBrowseLuaDir.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnBrowseLuaDir.Location = new Point(546, 16);
         btnBrowseLuaDir.Name = "btnBrowseLuaDir";
         btnBrowseLuaDir.Size = new Size(60, 27);
@@ -432,6 +463,7 @@ partial class MainForm
         btnBrowseLuaDir.Click += BtnBrowseLuaDir_Click;
 
         // btnApplyLuaDir
+        btnApplyLuaDir.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnApplyLuaDir.Location = new Point(612, 16);
         btnApplyLuaDir.Name = "btnApplyLuaDir";
         btnApplyLuaDir.Size = new Size(88, 27);
@@ -440,6 +472,7 @@ partial class MainForm
         btnApplyLuaDir.Click += BtnApplyLuaDir_Click;
 
         // btnRefreshLua - 移到 grpScripts 右上角
+        btnRefreshLua.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnRefreshLua.Location = new Point(320, 20);
         btnRefreshLua.Name = "btnRefreshLua";
         btnRefreshLua.Size = new Size(55, 24);
@@ -448,6 +481,7 @@ partial class MainForm
         btnRefreshLua.Click += BtnRefreshLua_Click;
 
         // btnOpenLuaDir - 移到 grpScripts 右上角
+        btnOpenLuaDir.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnOpenLuaDir.Location = new Point(380, 20);
         btnOpenLuaDir.Name = "btnOpenLuaDir";
         btnOpenLuaDir.Size = new Size(55, 24);
@@ -456,6 +490,7 @@ partial class MainForm
         btnOpenLuaDir.Click += BtnOpenLuaDir_Click;
 
         // grpScripts
+        grpScripts.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         grpScripts.Controls.Add(btnOpenLuaDir);
         grpScripts.Controls.Add(btnRefreshLua);
         grpScripts.Controls.Add(listScripts);
@@ -469,6 +504,7 @@ partial class MainForm
         grpScripts.TabStop = false;
 
         // listScripts
+        listScripts.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         listScripts.Columns.AddRange(new[] { colFileName, colSize, colModified });
         listScripts.FullRowSelect = true;
         listScripts.GridLines = true;
@@ -492,6 +528,7 @@ partial class MainForm
         colModified.Width = 160;
 
         // btnImportLua
+        btnImportLua.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnImportLua.Location = new Point(10, 224);
         btnImportLua.Name = "btnImportLua";
         btnImportLua.Size = new Size(120, 36);
@@ -500,6 +537,7 @@ partial class MainForm
         btnImportLua.Click += BtnImportLua_Click;
 
         // btnEditLua
+        btnEditLua.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnEditLua.Location = new Point(136, 224);
         btnEditLua.Name = "btnEditLua";
         btnEditLua.Size = new Size(120, 36);
@@ -508,6 +546,7 @@ partial class MainForm
         btnEditLua.Click += BtnEditLua_Click;
 
         // btnDeleteLua
+        btnDeleteLua.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnDeleteLua.Location = new Point(262, 224);
         btnDeleteLua.Name = "btnDeleteLua";
         btnDeleteLua.Size = new Size(120, 36);
@@ -516,6 +555,7 @@ partial class MainForm
         btnDeleteLua.Click += BtnDeleteLua_Click;
 
         // grpQuickAdd
+        grpQuickAdd.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         grpQuickAdd.Controls.Add(btnQuickAddCreate);
         grpQuickAdd.Controls.Add(txtQuickAddToken);
         grpQuickAdd.Controls.Add(lblQuickAddToken);
@@ -577,6 +617,7 @@ partial class MainForm
         btnQuickAddCreate.Click += BtnQuickAddCreate_Click;
 
         // grpScriptContent
+        grpScriptContent.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpScriptContent.Controls.Add(txtScriptContent);
         grpScriptContent.Location = new Point(15, 330);
         grpScriptContent.Name = "grpScriptContent";
@@ -585,6 +626,7 @@ partial class MainForm
         grpScriptContent.TabStop = false;
 
         // txtScriptContent
+        txtScriptContent.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         txtScriptContent.BackColor = Color.White;
         txtScriptContent.Font = new Font("Consolas", 9F);
         txtScriptContent.Location = new Point(10, 22);
