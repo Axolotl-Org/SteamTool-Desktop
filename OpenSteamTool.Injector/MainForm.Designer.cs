@@ -52,6 +52,8 @@ partial class MainForm
         // === Lua 页 ===
         lblLuaDir = new Label();
         txtLuaDir = new TextBox();
+        btnBrowseLuaDir = new Button();
+        btnApplyLuaDir = new Button();
         btnRefreshLua = new Button();
         btnOpenLuaDir = new Button();
         grpScripts = new GroupBox();
@@ -78,6 +80,11 @@ partial class MainForm
         txtSearchKeyword = new TextBox();
         btnSearchGame = new Button();
         chkAddExisting = new CheckBox();
+        // 搜索页 - Lua 目录（与 Lua 页同步）
+        lblLuaDirSearch = new Label();
+        txtLuaDirSearch = new TextBox();
+        btnBrowseLuaDirSearch = new Button();
+        btnApplyLuaDirSearch = new Button();
         grpSearchResults = new GroupBox();
         listSearchResults = new ListView();
         colSearchName = new ColumnHeader();
@@ -153,8 +160,8 @@ partial class MainForm
         tabLua.Controls.Add(grpScriptContent);
         tabLua.Controls.Add(grpQuickAdd);
         tabLua.Controls.Add(grpScripts);
-        tabLua.Controls.Add(btnOpenLuaDir);
-        tabLua.Controls.Add(btnRefreshLua);
+        tabLua.Controls.Add(btnApplyLuaDir);
+        tabLua.Controls.Add(btnBrowseLuaDir);
         tabLua.Controls.Add(txtLuaDir);
         tabLua.Controls.Add(lblLuaDir);
         tabLua.Padding = new Padding(10);
@@ -171,6 +178,10 @@ partial class MainForm
         tabSearch.Controls.Add(btnSearchGame);
         tabSearch.Controls.Add(txtSearchKeyword);
         tabSearch.Controls.Add(lblSearchKeyword);
+        tabSearch.Controls.Add(btnApplyLuaDirSearch);
+        tabSearch.Controls.Add(btnBrowseLuaDirSearch);
+        tabSearch.Controls.Add(txtLuaDirSearch);
+        tabSearch.Controls.Add(lblLuaDirSearch);
         tabSearch.Padding = new Padding(10);
         tabSearch.Location = new Point(4, 26);
         tabSearch.Name = "tabSearch";
@@ -425,29 +436,49 @@ partial class MainForm
         // txtLuaDir
         txtLuaDir.Location = new Point(100, 17);
         txtLuaDir.Name = "txtLuaDir";
-        txtLuaDir.ReadOnly = true;
-        txtLuaDir.Size = new Size(470, 25);
+        txtLuaDir.Size = new Size(440, 25);
         txtLuaDir.TabIndex = 1;
+        txtLuaDir.TextChanged += TxtLuaDir_TextChanged;
 
-        // btnRefreshLua
-        btnRefreshLua.Location = new Point(576, 16);
+        // btnBrowseLuaDir
+        btnBrowseLuaDir.Location = new Point(546, 16);
+        btnBrowseLuaDir.Name = "btnBrowseLuaDir";
+        btnBrowseLuaDir.Size = new Size(60, 27);
+        btnBrowseLuaDir.TabIndex = 2;
+        btnBrowseLuaDir.Text = "浏览...";
+        btnBrowseLuaDir.UseVisualStyleBackColor = true;
+        btnBrowseLuaDir.Click += BtnBrowseLuaDir_Click;
+
+        // btnApplyLuaDir
+        btnApplyLuaDir.Location = new Point(612, 16);
+        btnApplyLuaDir.Name = "btnApplyLuaDir";
+        btnApplyLuaDir.Size = new Size(88, 27);
+        btnApplyLuaDir.TabIndex = 3;
+        btnApplyLuaDir.Text = "✓ 应用";
+        btnApplyLuaDir.UseVisualStyleBackColor = true;
+        btnApplyLuaDir.Click += BtnApplyLuaDir_Click;
+
+        // btnRefreshLua - 移到 grpScripts 右上角
+        btnRefreshLua.Location = new Point(320, 20);
         btnRefreshLua.Name = "btnRefreshLua";
-        btnRefreshLua.Size = new Size(60, 27);
+        btnRefreshLua.Size = new Size(55, 24);
         btnRefreshLua.TabIndex = 2;
         btnRefreshLua.Text = "刷新";
         btnRefreshLua.UseVisualStyleBackColor = true;
         btnRefreshLua.Click += BtnRefreshLua_Click;
 
-        // btnOpenLuaDir
-        btnOpenLuaDir.Location = new Point(642, 16);
+        // btnOpenLuaDir - 移到 grpScripts 右上角
+        btnOpenLuaDir.Location = new Point(380, 20);
         btnOpenLuaDir.Name = "btnOpenLuaDir";
-        btnOpenLuaDir.Size = new Size(60, 27);
+        btnOpenLuaDir.Size = new Size(55, 24);
         btnOpenLuaDir.TabIndex = 3;
         btnOpenLuaDir.Text = "打开";
         btnOpenLuaDir.UseVisualStyleBackColor = true;
         btnOpenLuaDir.Click += BtnOpenLuaDir_Click;
 
         // grpScripts
+        grpScripts.Controls.Add(btnOpenLuaDir);
+        grpScripts.Controls.Add(btnRefreshLua);
         grpScripts.Controls.Add(listScripts);
         grpScripts.Controls.Add(btnImportLua);
         grpScripts.Controls.Add(btnDeleteLua);
@@ -465,11 +496,11 @@ partial class MainForm
         listScripts.GridLines = true;
         listScripts.HeaderStyle = ColumnHeaderStyle.Nonclickable;
         listScripts.HideSelection = false;
-        listScripts.Location = new Point(10, 24);
+        listScripts.Location = new Point(10, 52);
         listScripts.MultiSelect = false;
         listScripts.Name = "listScripts";
         listScripts.ShowItemToolTips = true;
-        listScripts.Size = new Size(420, 190);
+        listScripts.Size = new Size(420, 162);
         listScripts.TabIndex = 0;
         listScripts.UseCompatibleStateImageBehavior = false;
         listScripts.View = View.Details;
@@ -635,15 +666,48 @@ partial class MainForm
         chkAddExisting.Text = "允许覆盖已存在的 AppId 脚本";
         chkAddExisting.UseVisualStyleBackColor = true;
 
+        // lblLuaDirSearch
+        lblLuaDirSearch.AutoSize = true;
+        lblLuaDirSearch.Location = new Point(15, 84);
+        lblLuaDirSearch.Name = "lblLuaDirSearch";
+        lblLuaDirSearch.Size = new Size(80, 19);
+        lblLuaDirSearch.TabIndex = 4;
+        lblLuaDirSearch.Text = "Lua 目录:";
+
+        // txtLuaDirSearch
+        txtLuaDirSearch.Location = new Point(100, 81);
+        txtLuaDirSearch.Name = "txtLuaDirSearch";
+        txtLuaDirSearch.Size = new Size(465, 25);
+        txtLuaDirSearch.TabIndex = 5;
+        txtLuaDirSearch.TextChanged += TxtLuaDirSearch_TextChanged;
+
+        // btnBrowseLuaDirSearch
+        btnBrowseLuaDirSearch.Location = new Point(571, 80);
+        btnBrowseLuaDirSearch.Name = "btnBrowseLuaDirSearch";
+        btnBrowseLuaDirSearch.Size = new Size(60, 27);
+        btnBrowseLuaDirSearch.TabIndex = 6;
+        btnBrowseLuaDirSearch.Text = "浏览...";
+        btnBrowseLuaDirSearch.UseVisualStyleBackColor = true;
+        btnBrowseLuaDirSearch.Click += BtnBrowseLuaDirSearch_Click;
+
+        // btnApplyLuaDirSearch
+        btnApplyLuaDirSearch.Location = new Point(637, 80);
+        btnApplyLuaDirSearch.Name = "btnApplyLuaDirSearch";
+        btnApplyLuaDirSearch.Size = new Size(60, 27);
+        btnApplyLuaDirSearch.TabIndex = 7;
+        btnApplyLuaDirSearch.Text = "✓ 应用";
+        btnApplyLuaDirSearch.UseVisualStyleBackColor = true;
+        btnApplyLuaDirSearch.Click += BtnApplyLuaDirSearch_Click;
+
         // grpSearchResults
         grpSearchResults.Controls.Add(lblSearchInfo);
         grpSearchResults.Controls.Add(btnAddAllGames);
         grpSearchResults.Controls.Add(btnAddSelectedGame);
         grpSearchResults.Controls.Add(listSearchResults);
-        grpSearchResults.Location = new Point(15, 82);
+        grpSearchResults.Location = new Point(15, 115);
         grpSearchResults.Name = "grpSearchResults";
-        grpSearchResults.Size = new Size(685, 390);
-        grpSearchResults.TabIndex = 4;
+        grpSearchResults.Size = new Size(685, 358);
+        grpSearchResults.TabIndex = 7;
         grpSearchResults.TabStop = false;
         grpSearchResults.Text = "搜索结果";
 
@@ -657,7 +721,7 @@ partial class MainForm
         listSearchResults.MultiSelect = true;
         listSearchResults.Name = "listSearchResults";
         listSearchResults.ShowItemToolTips = true;
-        listSearchResults.Size = new Size(665, 300);
+        listSearchResults.Size = new Size(665, 274);
         listSearchResults.TabIndex = 0;
         listSearchResults.UseCompatibleStateImageBehavior = false;
         listSearchResults.View = View.Details;
@@ -676,7 +740,7 @@ partial class MainForm
         colSearchDeveloper.Width = 180;
 
         // btnAddSelectedGame
-        btnAddSelectedGame.Location = new Point(10, 336);
+        btnAddSelectedGame.Location = new Point(10, 304);
         btnAddSelectedGame.Name = "btnAddSelectedGame";
         btnAddSelectedGame.Size = new Size(170, 40);
         btnAddSelectedGame.TabIndex = 1;
@@ -685,7 +749,7 @@ partial class MainForm
         btnAddSelectedGame.Click += BtnAddSelectedGame_Click;
 
         // btnAddAllGames
-        btnAddAllGames.Location = new Point(186, 336);
+        btnAddAllGames.Location = new Point(186, 304);
         btnAddAllGames.Name = "btnAddAllGames";
         btnAddAllGames.Size = new Size(170, 40);
         btnAddAllGames.TabIndex = 2;
@@ -697,7 +761,7 @@ partial class MainForm
         lblSearchInfo.AutoSize = true;
         lblSearchInfo.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
         lblSearchInfo.ForeColor = Color.DimGray;
-        lblSearchInfo.Location = new Point(370, 346);
+        lblSearchInfo.Location = new Point(370, 314);
         lblSearchInfo.Name = "lblSearchInfo";
         lblSearchInfo.Size = new Size(0, 19);
         lblSearchInfo.TabIndex = 3;
@@ -783,6 +847,8 @@ partial class MainForm
     // Lua 页
     private Label lblLuaDir;
     private TextBox txtLuaDir;
+    private Button btnBrowseLuaDir;
+    private Button btnApplyLuaDir;
     private Button btnRefreshLua;
     private Button btnOpenLuaDir;
     private GroupBox grpScripts;
@@ -809,6 +875,11 @@ partial class MainForm
     private TextBox txtSearchKeyword;
     private Button btnSearchGame;
     private CheckBox chkAddExisting;
+    // 搜索页 - Lua 目录（与 Lua 页同步）
+    private Label lblLuaDirSearch;
+    private TextBox txtLuaDirSearch;
+    private Button btnBrowseLuaDirSearch;
+    private Button btnApplyLuaDirSearch;
     private GroupBox grpSearchResults;
     private ListView listSearchResults;
     private ColumnHeader colSearchName;

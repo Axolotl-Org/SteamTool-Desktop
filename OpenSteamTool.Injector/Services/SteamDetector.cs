@@ -26,12 +26,16 @@ public static class SteamDetector
             {
                 using var key = baseKey.OpenSubKey(subPath);
                 var installPath = key?.GetValue("SteamPath") as string;
-                if (!string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
+                if (!string.IsNullOrEmpty(installPath))
                 {
-                    var steamExe = Path.Combine(installPath, "steam.exe");
-                    if (File.Exists(steamExe))
+                    installPath = installPath.Replace('/', '\\');
+                    if (Directory.Exists(installPath))
                     {
-                        return installPath;
+                        var steamExe = Path.Combine(installPath, "steam.exe");
+                        if (File.Exists(steamExe))
+                        {
+                            return installPath;
+                        }
                     }
                 }
             }

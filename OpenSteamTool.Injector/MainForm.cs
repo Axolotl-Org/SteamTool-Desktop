@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using OpenSteamTool.Injector.Services;
 
 namespace OpenSteamTool.Injector;
@@ -16,6 +17,77 @@ public partial class MainForm : Form
     /// </summary>
     private string? _currentEditingLuaPath;
 
+    /// <summary>
+    /// 用户自定义的 Lua 脚本目录（null 或空表示使用默认 Steam/config/lua）
+    /// </summary>
+    private string? _customLuaDir;
+
+    /// <summary>
+    /// 防止两个 Lua 目录 TextBox 互相同步时无限循环
+    /// </summary>
+    private bool _suppressLuaDirSync;
+
+    /// <summary>
+    /// 获取当前生效的 Lua 脚本目录
+    /// </summary>
+    private string GetCurrentLuaDir()
+    {
+        if (!string.IsNullOrEmpty(_customLuaDir))
+            return _customLuaDir;
+        if (!string.IsNullOrEmpty(_steamPath))
+            return LuaManager.GetLuaDirectory(_steamPath);
+        return "";
+    }
+
+    /// <summary>
+    /// 配置文件路径
+    /// </summary>
+    private static string GetConfigPath() => Path.Combine(AppContext.BaseDirectory, "config.json");
+
+    /// <summary>
+    /// 从配置文件加载自定义 Lua 目录
+    /// </summary>
+    private void LoadCustomLuaDir()
+    {
+        var path = GetConfigPath();
+        if (!File.Exists(path)) return;
+
+        try
+        {
+            var json = File.ReadAllText(path);
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("CustomLuaDir", out var dirProp))
+            {
+                var dir = dirProp.GetString();
+                if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                    _customLuaDir = dir;
+            }
+        }
+        catch
+        {
+            // 配置文件损坏时静默忽略
+        }
+    }
+
+    /// <summary>
+    /// 保存自定义 Lua 目录到配置文件
+    /// </summary>
+    private void SaveCustomLuaDir()
+    {
+        try
+        {
+            var config = new Dictionary<string, string?>
+            {
+                ["CustomLuaDir"] = _customLuaDir
+            };
+            File.WriteAllText(GetConfigPath(), JsonSerializer.Serialize(config));
+        }
+        catch
+        {
+            // 写入失败时静默忽略
+        }
+    }
+
     public MainForm()
     {
         InitializeComponent();
@@ -25,6 +97,9 @@ public partial class MainForm : Form
     {
         // 自动检测 Steam
         DetectAndSetSteamPath();
+
+        // 加载用户自定义 Lua 目录配置
+        LoadCustomLuaDir();
 
         // 初始化 ZIP 路径为项目内默认的包（如果存在）
         TrySetDefaultZipPath();
@@ -564,18 +639,33 @@ public partial class MainForm : Form
 
     private void RefreshLuaDisplay()
     {
-        if (string.IsNullOrEmpty(_steamPath))
+        var luaDir = GetCurrentLuaDir();
+
+        if (string.IsNullOrEmpty(luaDir))
         {
             txtLuaDir.Text = "";
+            txtLuaDirSearch.Text = "";
             listScripts.Items.Clear();
             return;
         }
 
-        var luaDir = LuaManager.GetLuaDirectory(_steamPath);
-        txtLuaDir.Text = luaDir;
+        // 同步两个输入框（避免 TextChanged 事件来回触发）
+        if (txtLuaDir.Text != luaDir) txtLuaDir.Text = luaDir;
+        if (txtLuaDirSearch.Text != luaDir) txtLuaDirSearch.Text = luaDir;
 
-        var scripts = LuaManager.GetInstalledScripts(_steamPath);
         listScripts.Items.Clear();
+
+        if (!Directory.Exists(luaDir)) return;
+
+        var scripts = Directory.GetFiles(luaDir, "*.lua")
+            .Select(f => new LuaScriptInfo(
+                FileName: Path.GetFileName(f),
+                FullPath: f,
+                SizeBytes: new FileInfo(f).Length,
+                LastModified: File.GetLastWriteTime(f)
+            ))
+            .OrderBy(s => s.FileName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         foreach (var s in scripts)
         {
@@ -595,11 +685,17 @@ public partial class MainForm : Form
 
     private void BtnOpenLuaDir_Click(object sender, EventArgs e)
     {
-        if (!EnsureSteamPath()) return;
+        var luaDir = GetCurrentLuaDir();
+        if (string.IsNullOrEmpty(luaDir))
+        {
+            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
-        var luaDir = LuaManager.EnsureLuaDirectory(_steamPath!);
         try
         {
+            Directory.CreateDirectory(luaDir);
             Process.Start(new ProcessStartInfo
             {
                 FileName = luaDir,
@@ -611,6 +707,143 @@ public partial class MainForm : Form
             MessageBox.Show(this, $"无法打开目录: {ex.Message}", "错误",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private void TxtLuaDir_TextChanged(object sender, EventArgs e)
+    {
+        if (_suppressLuaDirSync) return;
+        _suppressLuaDirSync = true;
+        txtLuaDirSearch.Text = txtLuaDir.Text;
+        _suppressLuaDirSync = false;
+    }
+
+    private void TxtLuaDirSearch_TextChanged(object sender, EventArgs e)
+    {
+        if (_suppressLuaDirSync) return;
+        _suppressLuaDirSync = true;
+        txtLuaDir.Text = txtLuaDirSearch.Text;
+        _suppressLuaDirSync = false;
+    }
+
+    private void BtnBrowseLuaDir_Click(object sender, EventArgs e)
+    {
+        using var fbd = new FolderBrowserDialog
+        {
+            Description = "选择 Lua 脚本存放目录",
+            ShowNewFolderButton = true
+        };
+
+        var currentDir = GetCurrentLuaDir();
+        if (!string.IsNullOrEmpty(currentDir) && Directory.Exists(currentDir))
+            fbd.InitialDirectory = currentDir;
+
+        if (fbd.ShowDialog(this) == DialogResult.OK)
+        {
+            _suppressLuaDirSync = true;
+            txtLuaDir.Text = fbd.SelectedPath;
+            txtLuaDirSearch.Text = fbd.SelectedPath;
+            _suppressLuaDirSync = false;
+            ApplyLuaDirectory(fbd.SelectedPath);
+        }
+    }
+
+    private void BtnApplyLuaDir_Click(object sender, EventArgs e)
+    {
+        var oldPath = GetCurrentLuaDir();
+        var path = txtLuaDir.Text.Trim();
+        if (!ApplyLuaDirectory(path))
+        {
+            RestoreLuaDirTextBoxes(oldPath);
+        }
+    }
+
+    private void BtnBrowseLuaDirSearch_Click(object sender, EventArgs e)
+    {
+        using var fbd = new FolderBrowserDialog
+        {
+            Description = "选择 Lua 脚本存放目录",
+            ShowNewFolderButton = true
+        };
+
+        var currentDir = GetCurrentLuaDir();
+        if (!string.IsNullOrEmpty(currentDir) && Directory.Exists(currentDir))
+            fbd.InitialDirectory = currentDir;
+
+        if (fbd.ShowDialog(this) == DialogResult.OK)
+        {
+            _suppressLuaDirSync = true;
+            txtLuaDir.Text = fbd.SelectedPath;
+            txtLuaDirSearch.Text = fbd.SelectedPath;
+            _suppressLuaDirSync = false;
+            ApplyLuaDirectory(fbd.SelectedPath);
+        }
+    }
+
+    private void BtnApplyLuaDirSearch_Click(object sender, EventArgs e)
+    {
+        var oldPath = GetCurrentLuaDir();
+        var path = txtLuaDirSearch.Text.Trim();
+        if (!ApplyLuaDirectory(path))
+        {
+            RestoreLuaDirTextBoxes(oldPath);
+        }
+    }
+
+    /// <summary>
+    /// 将两个 Lua 目录输入框恢复成指定旧值（UI 层回滚）
+    /// </summary>
+    private void RestoreLuaDirTextBoxes(string oldPath)
+    {
+        _suppressLuaDirSync = true;
+        txtLuaDir.Text = oldPath;
+        txtLuaDirSearch.Text = oldPath;
+        _suppressLuaDirSync = false;
+    }
+
+    /// <summary>
+    /// 应用用户设置的 Lua 目录：空字符串 → 恢复默认；有值 → 作为自定义目录
+    /// 返回 true 表示成功，false 表示路径非法/无法访问
+    /// </summary>
+    private bool ApplyLuaDirectory(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            // 空 → 恢复默认 Steam 路径
+            _customLuaDir = null;
+            SetStatus("已恢复默认 Lua 目录（Steam/config/lua）");
+            RefreshLuaDisplay();
+            return true;
+        }
+
+        // 路径格式预校验
+        try
+        {
+            // GetFullPath 会抛 ArgumentException / NotSupportedException 等
+            // 用于检测包含非法字符（如 *, ?, <, >, |, ", \0）的路径
+            _ = Path.GetFullPath(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            MessageBox.Show(this, $"路径格式不合法：{path}\n\n{ex.Message}", "路径无效",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(path);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"无法访问该目录：{path}\n\n{ex.Message}", "目录无效",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+
+        _customLuaDir = path;
+        SetStatus($"Lua 目录已设置: {path}");
+        RefreshLuaDisplay();
+        return true;
     }
 
     private void ListScripts_SelectedIndexChanged(object sender, EventArgs e)
@@ -635,7 +868,13 @@ public partial class MainForm : Form
 
     private void BtnImportLua_Click(object sender, EventArgs e)
     {
-        if (!EnsureSteamPath()) return;
+        var luaDir = GetCurrentLuaDir();
+        if (string.IsNullOrEmpty(luaDir))
+        {
+            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
         using var ofd = new OpenFileDialog
         {
@@ -646,7 +885,7 @@ public partial class MainForm : Form
 
         if (ofd.ShowDialog(this) == DialogResult.OK)
         {
-            var results = LuaManager.ImportScripts(ofd.FileNames, _steamPath!, true);
+            var results = LuaManager.ImportScriptsTo(ofd.FileNames, luaDir, true);
             var success = results.Count(r => r.Success);
             var failed = results.Count - success;
 
@@ -734,7 +973,13 @@ public partial class MainForm : Form
 
     private void BtnQuickAddCreate_Click(object sender, EventArgs e)
     {
-        if (!EnsureSteamPath()) return;
+        var luaDir = GetCurrentLuaDir();
+        if (string.IsNullOrEmpty(luaDir))
+        {
+            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
         if (!int.TryParse(txtQuickAddAppId.Text.Trim(), out var appId) || appId <= 0)
         {
@@ -753,14 +998,14 @@ public partial class MainForm : Form
         // 确认文件名
         var fileName = $"app_{appId}.lua";
         var confirm = MessageBox.Show(this,
-            $"将创建脚本:\n{Path.Combine(LuaManager.GetLuaDirectory(_steamPath!), fileName)}\n\n内容:\n{content}\n\n是否继续？",
+            $"将创建脚本:\n{Path.Combine(luaDir, fileName)}\n\n内容:\n{content}\n\n是否继续？",
             "确认创建", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
         if (confirm != DialogResult.Yes) return;
 
         try
         {
-            var luaDir = LuaManager.EnsureLuaDirectory(_steamPath!);
+            LuaManager.EnsureLuaDirectoryByPath(luaDir);
             var targetFile = Path.Combine(luaDir, fileName);
             File.WriteAllText(targetFile, content);
 
@@ -899,7 +1144,15 @@ public partial class MainForm : Form
 
     private void AddGamesToLua(List<SteamGameSearchResult> games)
     {
-        var luaDir = LuaManager.EnsureLuaDirectory(_steamPath!);
+        var luaDir = GetCurrentLuaDir();
+        if (string.IsNullOrEmpty(luaDir))
+        {
+            MessageBox.Show(this, "请先设置有效的 Lua 脚本目录。", "未配置",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        LuaManager.EnsureLuaDirectoryByPath(luaDir);
         var overwrite = chkAddExisting.Checked;
         var successCount = 0;
         var skippedCount = 0;

@@ -9,7 +9,7 @@ public static class LuaManager
     /// Lua 脚本在 Steam 中的目标目录
     /// </summary>
     public static string GetLuaDirectory(string steamPath) =>
-        Path.Combine(steamPath, "config", "lua");
+        Path.Combine(steamPath, "config", "stplug-in");
 
     /// <summary>
     /// 确保 Lua 目录存在
@@ -17,6 +17,15 @@ public static class LuaManager
     public static string EnsureLuaDirectory(string steamPath)
     {
         var luaDir = GetLuaDirectory(steamPath);
+        Directory.CreateDirectory(luaDir);
+        return luaDir;
+    }
+
+    /// <summary>
+    /// 确保指定的 Lua 目录存在（接受绝对路径）
+    /// </summary>
+    public static string EnsureLuaDirectoryByPath(string luaDir)
+    {
         Directory.CreateDirectory(luaDir);
         return luaDir;
     }
@@ -54,6 +63,40 @@ public static class LuaManager
         {
             var fileName = Path.GetFileName(sourceFile);
             var targetFile = Path.Combine(targetDir, fileName);
+
+            try
+            {
+                if (File.Exists(targetFile) && !overwrite)
+                {
+                    results.Add((fileName, false, "已存在且未启用覆盖"));
+                    continue;
+                }
+
+                File.Copy(sourceFile, targetFile, overwrite);
+                results.Add((fileName, true, null));
+            }
+            catch (Exception ex)
+            {
+                results.Add((fileName, false, ex.Message));
+            }
+        }
+
+        return results;
+    }
+
+    /// <summary>
+    /// 从本地目录导入 Lua 脚本到指定绝对路径目录
+    /// </summary>
+    public static List<(string FileName, bool Success, string? Error)> ImportScriptsTo(
+        IEnumerable<string> sourceFiles, string luaDir, bool overwrite = true)
+    {
+        EnsureLuaDirectoryByPath(luaDir);
+        var results = new List<(string, bool, string?)>();
+
+        foreach (var sourceFile in sourceFiles)
+        {
+            var fileName = Path.GetFileName(sourceFile);
+            var targetFile = Path.Combine(luaDir, fileName);
 
             try
             {
