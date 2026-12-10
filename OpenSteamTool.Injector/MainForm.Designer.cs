@@ -50,6 +50,7 @@ partial class MainForm
         lblSteamRunning = new Label();
         lblSteamRunningValue = new Label();
         btnTestInject = new Button();
+        btnHelp = new Button();
 
         // === Lua 页 ===
         lblLuaDir = new Label();
@@ -145,6 +146,7 @@ partial class MainForm
 
         // tabInject
         tabInject.Text = "DLL 注入";
+        tabInject.Controls.Add(btnHelp);
         tabInject.Controls.Add(grpControlSteam);
         tabInject.Controls.Add(grpResult);
         tabInject.Controls.Add(chkForceOverwrite);
@@ -444,6 +446,15 @@ partial class MainForm
         btnTestInject.Text = "🔄 停止并重启 Steam 以验证注入";
         btnTestInject.UseVisualStyleBackColor = true;
         btnTestInject.Click += BtnTestInject_Click;
+
+        // btnHelp
+        btnHelp.Location = new Point(555, 445);
+        btnHelp.Name = "btnHelp";
+        btnHelp.Size = new Size(140, 32);
+        btnHelp.TabIndex = 7;
+        btnHelp.Text = "💬 需要帮助？";
+        btnHelp.UseVisualStyleBackColor = true;
+        btnHelp.Click += BtnHelp_Click;
 
         // === Lua 页控件布局 ===
 
@@ -868,6 +879,7 @@ partial class MainForm
     private Button btnStartSteam;
     private Button btnStopSteam;
     private Button btnTestInject;
+    private Button btnHelp;
 
     // Lua 页
     private Label lblLuaDir;

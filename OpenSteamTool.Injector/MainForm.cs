@@ -764,6 +764,24 @@ public partial class MainForm : Form
         lblSteamRunningValue.ForeColor = running ? Color.Green : Color.Gray;
     }
 
+    private void BtnHelp_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "https://github.com/Axolotl-Org/steamtool-desktop/issues",
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this,
+                $"无法打开浏览器：{ex.Message}\n\n请手动访问:\nhttps://github.com/Axolotl-Org/steamtool-desktop/issues",
+                "打开失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
     #endregion
 
     #region Lua 页事件
